@@ -70,11 +70,10 @@ button, input, select { color: inherit; font: inherit; }
 .segmented button { background: transparent; border: 0; border-radius: 7px; color: var(--muted); cursor: pointer; font-size: 12px; padding: 5px 10px; }
 .segmented button.active { background: var(--ink); color: #fff; }
 .tag-filters { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
-.tag-filter { position: relative; }
-.tag-filter input { opacity: 0; pointer-events: none; position: absolute; }
-.tag-filter span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; display: block; font: 11px ui-monospace, monospace; padding: 5px 10px; }
-.tag-filter input:checked + span { background: var(--blue-soft); border-color: #9ab9e6; color: var(--blue); }
-.tag-filter input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tag-filter { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; font: 11px/1.35 ui-monospace, monospace; padding: 5px 10px; }
+.tag-filter:hover, .tag-filter[aria-pressed="true"], .clear-period { background: var(--blue-soft); border-color: #9ab9e6; color: var(--blue); }
+.tag-filter:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.clear-period { margin-left: auto; }
 
 .skills-grid { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 32px 70px; }
 .skill-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }

@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { ExplorerCatalog, Language } from '@/lib/types'
+import type { Interval, NotePeriod } from '@/lib/note-activity'
+import { NoteActivity } from './note-activity'
 import {
   backEntry,
   entryFor,
@@ -33,6 +35,38 @@ const SkillBody = dynamic(() => import('./skill-body').then(module => module.Ski
 const NOTE_CLASSES = ['architecture', 'bug-fix', 'feature', 'process', 'simplification', 'testing'] as const
 const INITIAL_BATCH = 80
 
+// Read shareable chart settings after hydration so the static export still contains the timeline.
+function subscribeView(listener: () => void) {
+  window.addEventListener('popstate', listener)
+  window.addEventListener('atlas:view', listener)
+  return () => {
+    window.removeEventListener('popstate', listener)
+    window.removeEventListener('atlas:view', listener)
+  }
+}
+
+function updateView(key: 'category' | 'lang' | 'interval', value: string) {
+  const url = new URL(window.location.href)
+  if (value) url.searchParams.set(key, value)
+  else url.searchParams.delete(key)
+  window.history.replaceState(null, '', url)
+  window.dispatchEvent(new Event('atlas:view'))
+}
+
+function setCategories(next: Set<string>) {
+  updateView('category', next.size === NOTE_CLASSES.length ? '' : [...next].join(','))
+}
+
+function parseView(search: string) {
+  const params = new URLSearchParams(search)
+  const requested = params.get('category')?.split(',')
+  const valid = NOTE_CLASSES.filter(category => requested?.includes(category))
+  const unit = params.get('interval')
+  const interval: Interval = unit === 'week' || unit === 'day' ? unit : 'month'
+  const globalLanguage: Language = params.get('lang') === 'zh' ? 'zh' : 'en'
+  return { categories: new Set<string>(valid.length ? valid : NOTE_CLASSES), interval, globalLanguage }
+}
+
 interface ExplorerProps {
   catalog: ExplorerCatalog
 }
@@ -57,9 +91,10 @@ export function Explorer({ catalog }: ExplorerProps) {
   const [noteSearch, setNoteSearch] = useState('')
   const [status, setStatus] = useState('all')
   const [lifecycle, setLifecycle] = useState('all')
-  const [categories, setCategories] = useState<Set<string>>(() => new Set(NOTE_CLASSES))
+  const search = useSyncExternalStore(subscribeView, () => window.location.search, () => '')
+  const { categories, interval, globalLanguage } = useMemo(() => parseView(search), [search])
+  const [period, setPeriod] = useState<NotePeriod | null>(null)
   const [newestFirst, setNewestFirst] = useState(false)
-  const [globalLanguage, setGlobalLanguage] = useState<Language>('en')
   const [languageOverrides, setLanguageOverrides] = useState<Record<string, Language>>({})
   const [focusedNoteId, setFocusedNoteId] = useState<string | null>(null)
   const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH)
@@ -88,16 +123,23 @@ export function Explorer({ catalog }: ExplorerProps) {
     ))
   }, [catalog.skills, skillGroup, skillSearch])
 
-  const visibleNotes = useMemo(() => {
+  const matchedNotes = useMemo(() => {
     const query = noteSearch.trim().toLowerCase()
-    const matched = catalog.notes.filter(note => (
+    return catalog.notes.filter(note => (
       (!query || `${note.title.en} ${note.title.zh} ${note.summary.en} ${note.summary.zh}`.toLowerCase().includes(query)) &&
       (status === 'all' || note.status === status) &&
       (lifecycle === 'all' || note.lifecycle === lifecycle) &&
       categories.has(note.category)
     ))
-    return newestFirst ? matched.reverse() : matched
-  }, [catalog.notes, categories, lifecycle, newestFirst, noteSearch, status])
+  }, [catalog.notes, categories, lifecycle, noteSearch, status])
+
+  // Selecting a bar only narrows the timeline. Keep the other bars available for comparison.
+  const visibleNotes = useMemo(() => {
+    const notes = period
+      ? matchedNotes.filter(note => note.date >= period.start && note.date <= period.end)
+      : matchedNotes
+    return newestFirst ? [...notes].reverse() : notes
+  }, [matchedNotes, newestFirst, period])
 
   const notePathIndex = useMemo(() => Object.fromEntries(catalog.notes.flatMap(note => [
     [note.sourcePath, { id: note.id, language: 'en' as const }],
@@ -112,7 +154,7 @@ export function Explorer({ catalog }: ExplorerProps) {
     }, { rootMargin: '700px' })
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [visibleCount, visibleNotes.length])
+  }, [activeTab, visibleCount, visibleNotes.length])
 
   useEffect(() => {
     if (!pendingTarget) return
@@ -185,6 +227,7 @@ export function Explorer({ catalog }: ExplorerProps) {
     setNoteSearch('')
     setStatus('all')
     setLifecycle('all')
+    setPeriod(null)
     setCategories(nextCategories)
     setFocusedNoteId(null)
     setLanguageOverrides(current => ({ ...current, [note.id]: language }))
@@ -242,7 +285,7 @@ export function Explorer({ catalog }: ExplorerProps) {
   const next = forwardEntry(history)
 
   function setAllLanguages(language: Language) {
-    setGlobalLanguage(language)
+    updateView('lang', language === 'en' ? '' : language)
     setLanguageOverrides({})
   }
 
@@ -250,6 +293,22 @@ export function Explorer({ catalog }: ExplorerProps) {
     setNewestFirst(reverse)
     setVisibleCount(INITIAL_BATCH)
     setFocusedNoteId(null)
+  }
+
+  function selectPeriod(nextPeriod: NotePeriod | null) {
+    setPeriod(nextPeriod)
+    setVisibleCount(INITIAL_BATCH)
+    setFocusedNoteId(null)
+    setPendingTarget(null)
+  }
+
+  const allCategories = categories.size === NOTE_CLASSES.length
+  const zh = globalLanguage === 'zh'
+
+  function filterCategory(category?: string) {
+    if (!category) setCategories(new Set(NOTE_CLASSES))
+    else setCategories(allCategories ? new Set([category]) : toggleSet(categories, category))
+    selectPeriod(null)
   }
 
   return (
@@ -324,13 +383,13 @@ export function Explorer({ catalog }: ExplorerProps) {
               </button>
               <button className="resume-dismiss" type="button" aria-label="Dismiss the resume suggestion" title="Dismiss" onClick={() => setResumeDismissed(true)}>×</button>
             </div></div>}
-            <div className="toolbar"><div className="shell">
+            <div className="toolbar" id="activity"><div className="shell">
               <div className="controls">
-                <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); setVisibleCount(INITIAL_BATCH); setFocusedNoteId(null) }} placeholder="Search English or Chinese titles and problems…" aria-label="Search Notes" />
-                <select className="control" value={status} onChange={event => { setStatus(event.target.value); setVisibleCount(INITIAL_BATCH); setFocusedNoteId(null) }} aria-label="Note status">
+                <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); selectPeriod(null) }} placeholder="Search English or Chinese titles and problems…" aria-label="Search Notes" />
+                <select className="control" value={status} onChange={event => { setStatus(event.target.value); selectPeriod(null) }} aria-label="Note status">
                   <option value="all">All statuses</option><option value="implemented">Implemented</option><option value="rejected">Rejected</option><option value="proposed">Proposed</option>
                 </select>
-                <select className="control" value={lifecycle} onChange={event => { setLifecycle(event.target.value); setVisibleCount(INITIAL_BATCH); setFocusedNoteId(null) }} aria-label="Note lifecycle">
+                <select className="control" value={lifecycle} onChange={event => { setLifecycle(event.target.value); selectPeriod(null) }} aria-label="Note lifecycle">
                   <option value="all">All lifecycles</option><option value="implemented">Active implemented</option><option value="archived">Archived</option><option value="proposed">Proposed</option><option value="rejected">Rejected</option>
                 </select>
                 <div className="segmented" aria-label="Global Note language"><button className={globalLanguage === 'en' ? 'active' : ''} type="button" onClick={() => setAllLanguages('en')}>English</button><button className={globalLanguage === 'zh' ? 'active' : ''} type="button" onClick={() => setAllLanguages('zh')}>中文</button></div>
@@ -338,9 +397,24 @@ export function Explorer({ catalog }: ExplorerProps) {
                 <span className="count">{visibleNotes.length} / {catalog.notes.length}</span>
               </div>
               <div className="tag-filters" aria-label="Note type filters">
-                {NOTE_CLASSES.map(category => <label className="tag-filter" key={category}><input type="checkbox" checked={categories.has(category)} onChange={() => { setCategories(current => toggleSet(current, category)); setVisibleCount(INITIAL_BATCH); setFocusedNoteId(null) }} /><span>{category}</span></label>)}
+                <button className="tag-filter" type="button" aria-pressed={allCategories} onClick={() => filterCategory()}>{zh ? '全部' : 'All'}</button>
+                {NOTE_CLASSES.map(category => <button className="tag-filter" key={category} type="button" aria-pressed={!allCategories && categories.has(category)} onClick={() => filterCategory(category)}>{category}</button>)}
+                {period && <button className="tag-filter clear-period" type="button" onClick={() => selectPeriod(null)} title={zh ? '清除日期筛选' : 'Clear date filter'}>
+                  {period.start}{period.end !== period.start && ` – ${period.end}`} ×
+                </button>}
               </div>
             </div></div>
+            {catalog.notes.length > 0 && <NoteActivity
+              notes={matchedNotes}
+              firstDate={catalog.notes[0].date}
+              lastDate={catalog.notes[catalog.notes.length - 1].date}
+              language={globalLanguage}
+              category={categories.size === 1 ? [...categories][0] : undefined}
+              interval={interval}
+              onInterval={unit => { updateView('interval', unit === 'month' ? '' : unit); selectPeriod(null) }}
+              selected={period}
+              onSelect={selectPeriod}
+            />}
             <div className="timeline-region" onClick={event => { if (focusedNoteId && !(event.target as Element).closest('.note-card')) setFocusedNoteId(null) }}>
               <div className="shell">
                 <div className="legend"><span><i className="implemented" />Implemented / Archived</span><span><i className="rejected" />Rejected</span><span><i className="proposed" />Proposed</span></div>

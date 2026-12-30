@@ -9,6 +9,7 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 ## What you can explore
 
 - A chronological Git-tree-style timeline with one node per Agent Note.
+- A monthly, weekly, or daily bar chart of the matching Notes. Select a bar to narrow the timeline, then select it again to clear the date range.
 - Implemented and archived decisions in green, rejected proposals in red, and active proposals in amber.
 - Multi-select filters for architecture, bug fixes, features, process, simplification, and testing.
 - An order control that keeps the oldest-first trunk by default and reverses it to newest first.
@@ -83,13 +84,18 @@ Requirements: Node.js 24 and pnpm 11.
 
 ```sh
 pnpm install
-pnpm sync
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000) or the [monthly bug-fix chart in Chinese](http://localhost:3000/?category=bug-fix&lang=zh#activity).
 
-`pnpm sync` maintains a shallow, gitignored clone at `.cache/deepseek-harness`, fetches only upstream
+Select a category to focus on it, add more categories to compare their combined counts, or choose All to reset.
+Each English/Chinese pair counts once, using the date in its filename. Weeks run Monday through Sunday.
+The chart keeps the full catalog date range, including periods with zero matches. The first and last
+periods can be partial. The URL preserves the category selection, language, and chart interval.
+
+The committed snapshot is enough for development and production builds. To refresh it, run
+`pnpm sync`. This maintains a shallow, gitignored clone at `.cache/deepseek-harness`, fetches only upstream
 `master`, regenerates `public/data/`, and runs reconciliation against the fetched commit.
 
 ## Standalone HTML pages
@@ -158,8 +164,9 @@ manually. It:
 3. runs tests and the production build;
 4. commits `public/data/` only when upstream content changed.
 
-Each automated data commit triggers a fresh Vercel deployment, which reprerenders every Note page and
-regenerates the sitemap.
+On a fork, enable the scheduled workflow under GitHub Actions and allow it to write to the default
+branch if you want automatic refreshes. With Git deployments connected, Vercel rebuilds the site
+when new data commits land.
 
 ## Deployment
 
