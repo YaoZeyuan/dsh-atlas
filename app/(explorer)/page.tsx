@@ -1,18 +1,9 @@
-import { Explorer } from './_components/explorer'
-import { JsonLd } from './_components/page-frame'
+import { JsonLd } from '@/app/_components/page-frame'
 import { getCatalog } from '@/lib/catalog'
 import { absoluteUrl, authorName, authorUrl, siteAlternateName, siteName, siteRepository } from '@/lib/site'
-import type { ExplorerCatalog } from '@/lib/types'
 
 export default async function HomePage() {
   const catalog = await getCatalog()
-  const explorerCatalog: ExplorerCatalog = {
-    sourceRepository: catalog.sourceRepository,
-    sourceBranch: catalog.sourceBranch,
-    sourceRevision: catalog.sourceRevision,
-    skills: catalog.skills.map(skill => ({ id: skill.id, name: skill.name, group: skill.group, title: skill.title, workflow: skill.workflow, description: skill.description, sourcePath: skill.sourcePath, bodyPath: skill.bodyPath })),
-    notes: catalog.notes.map(note => ({ id: note.id, date: note.date, lifecycle: note.lifecycle, category: note.category, status: note.status, archived: note.archived, sourcePath: note.sourcePath, title: note.title, statusLine: note.statusLine, summary: note.summary, sourceWarnings: note.sourceWarnings, bodyPath: note.bodyPath })),
-  }
   const dates = catalog.notes.map(note => note.date).sort()
   const author = { '@type': 'Person', '@id': absoluteUrl('/#author'), name: authorName, url: authorUrl, sameAs: [authorUrl] }
   const structuredData = {
@@ -50,10 +41,5 @@ export default async function HomePage() {
     ],
   }
 
-  return (
-    <>
-      <JsonLd data={structuredData} />
-      <Explorer catalog={explorerCatalog} />
-    </>
-  )
+  return <JsonLd data={structuredData} />
 }

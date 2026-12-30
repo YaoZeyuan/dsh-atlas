@@ -26,15 +26,16 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 
 | Route | Contents |
 | --- | --- |
-| `/` | The interactive explorer: timeline, filters, focus mode |
+| `/`, `/explore/notes` | Interactive Notes timeline, filters, chart and focus mode |
+| `/explore/skills` | Search and filter Skills and expand workflows |
 | `/notes` | Every Agent Note, newest first, grouped by month |
 | `/notes/<lifecycle>/<class>/<date>-<topic>` | One Note, both languages, with adjacent and related Notes |
 | `/skills` | All repository Skills |
 | `/skills/<name>` | One Skill: workflow steps and full instructions |
 
-The explorer is a single client-rendered view, so the standalone routes exist to make the corpus
-readable without JavaScript and indexable by search engines. `next build` prerenders all of them —
-one per Note, one per Skill, and the paginated index — so the count grows with the corpus.
+The two explorer views share a Next.js layout. Each has a separate URL, and navigating between
+them preserves filters and reading state. Existing links to the home page still open the timeline.
+The standalone indexes and detail pages remain readable without JavaScript.
 
 ## Architecture
 
