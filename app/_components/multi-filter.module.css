@@ -1,0 +1,97 @@
+.root { height: 40px; min-width: 0; position: relative; width: 100%; }
+.trigger, .header, .option { align-items: center; display: flex; }
+.trigger {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+  gap: 7px;
+  height: 100%;
+  padding: 0 11px 0 13px;
+  width: 100%;
+}
+.trigger:hover { border-color: #aab8c8; }
+.trigger[data-active="true"], .trigger[aria-expanded="true"] {
+  background: var(--blue-soft);
+  border-color: #9ab9e6;
+  color: var(--blue);
+}
+.text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count {
+  background: var(--blue);
+  border-radius: 12px;
+  color: white;
+  flex: none;
+  font: 600 11px/18px ui-monospace, monospace;
+  min-width: 18px;
+}
+.arrow { flex: none; margin-left: auto; opacity: .8; }
+.trigger[aria-expanded="true"] .arrow { transform: rotate(180deg); }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 10px 30px rgb(24 41 69 / 12%), 0 2px 6px rgb(24 41 69 / 5%);
+  left: 0;
+  padding: 6px;
+  position: absolute;
+  top: calc(100% + 7px);
+  width: min(238px, 100vw - 24px);
+  z-index: 2;
+}
+.root[data-kind="lifecycle"] .panel { left: auto; right: 0; }
+.header {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  justify-content: space-between;
+  margin: 0 5px 5px;
+  padding: 2px 2px 6px 5px;
+}
+.header button { background: none; border: 0; border-radius: 5px; color: var(--blue); cursor: pointer; padding: 4px; }
+.header button[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.header button:hover:not([aria-disabled="true"]) { background: var(--blue-soft); }
+.option {
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  gap: 10px;
+  min-height: 39px;
+  padding: 6px 11px;
+}
+.option + .option { margin-top: 2px; }
+.dot { background: var(--muted); border-radius: 50%; flex: 0 0 8px; height: 8px; }
+.dot[data-value="implemented"] { background: var(--green); }
+.dot[data-value="rejected"] { background: var(--red); }
+.dot[data-value="proposed"] { background: var(--amber); }
+.option:hover { background: var(--surface-soft); }
+.option:has(:checked) { background: var(--blue-soft); color: var(--blue); }
+.option:has(:checked):hover { background: #dfeaff; }
+.option input {
+  appearance: none;
+  background: var(--surface);
+  border: 1.5px solid #bbc4cf;
+  border-radius: 5px;
+  cursor: pointer;
+  display: grid;
+  flex: 0 0 17px;
+  height: 17px;
+  margin: 0 0 0 auto;
+  place-content: center;
+}
+.option input:checked { background: var(--blue); border-color: var(--blue); }
+.option input:checked::after {
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  content: '';
+  height: 8px;
+  transform: translateY(-1px) rotate(45deg);
+  width: 4px;
+}
+.root button:focus-visible, .option:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 1px; }
+.option input:focus-visible { outline: none; }
+@media (max-width: 480px) {
+  .trigger { font-size: 13px; gap: 5px; padding-inline: 8px; }
+  .option { min-height: 44px; }
+}

@@ -6,7 +6,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 
 import type { ExplorerCatalog, Language } from '@/lib/types'
 import type { Interval, NotePeriod } from '@/lib/note-activity'
-import { NoteActivity } from './note-activity'
+import { filterNotes } from '@/lib/note-filters'
+import { MultiFilter } from './multi-filter'
+import { ChartIcon, NoteActivity } from './note-activity'
 import {
   backEntry,
   entryFor,
@@ -89,10 +91,13 @@ export function Explorer({ catalog }: ExplorerProps) {
   const [skillGroup, setSkillGroup] = useState('all')
   const [openSkills, setOpenSkills] = useState<Set<string>>(() => new Set())
   const [noteSearch, setNoteSearch] = useState('')
-  const [status, setStatus] = useState('all')
-  const [lifecycle, setLifecycle] = useState('all')
+  const [statuses, setStatuses] = useState(() => new Set<string>())
+  const [lifecycles, setLifecycles] = useState(() => new Set<string>())
   const search = useSyncExternalStore(subscribeView, () => window.location.search, () => '')
   const { categories, interval, globalLanguage } = useMemo(() => parseView(search), [search])
+  const [showChart, setShowChart] = useState(false)
+  const [grouped, setGrouped] = useState(false)
+  const chartRef = useRef<HTMLDivElement>(null)
   const [period, setPeriod] = useState<NotePeriod | null>(null)
   const [newestFirst, setNewestFirst] = useState(false)
   const [languageOverrides, setLanguageOverrides] = useState<Record<string, Language>>({})
@@ -123,15 +128,9 @@ export function Explorer({ catalog }: ExplorerProps) {
     ))
   }, [catalog.skills, skillGroup, skillSearch])
 
-  const matchedNotes = useMemo(() => {
-    const query = noteSearch.trim().toLowerCase()
-    return catalog.notes.filter(note => (
-      (!query || `${note.title.en} ${note.title.zh} ${note.summary.en} ${note.summary.zh}`.toLowerCase().includes(query)) &&
-      (status === 'all' || note.status === status) &&
-      (lifecycle === 'all' || note.lifecycle === lifecycle) &&
-      categories.has(note.category)
-    ))
-  }, [catalog.notes, categories, lifecycle, noteSearch, status])
+  const matchedNotes = useMemo(() => filterNotes(catalog.notes, {
+    search: noteSearch, categories, statuses, lifecycles,
+  }), [catalog.notes, categories, lifecycles, noteSearch, statuses])
 
   // Selecting a bar only narrows the timeline. Keep the other bars available for comparison.
   const visibleNotes = useMemo(() => {
@@ -225,8 +224,8 @@ export function Explorer({ catalog }: ExplorerProps) {
     const revealed = ordered.filter(candidate => nextCategories.has(candidate.category))
     setActiveTab('notes')
     setNoteSearch('')
-    setStatus('all')
-    setLifecycle('all')
+    setStatuses(new Set())
+    setLifecycles(new Set())
     setPeriod(null)
     setCategories(nextCategories)
     setFocusedNoteId(null)
@@ -303,7 +302,21 @@ export function Explorer({ catalog }: ExplorerProps) {
   }
 
   const allCategories = categories.size === NOTE_CLASSES.length
-  const zh = globalLanguage === 'zh'
+
+  function toggleChart() {
+    setShowChart(!showChart)
+    if (showChart) return
+    // A sticky toolbar can open the chart from far down the timeline.
+    requestAnimationFrame(() => {
+      const chart = chartRef.current
+      if (!chart) return
+      const toolbarHeight = chart.previousElementSibling?.clientHeight ?? 0
+      const { top, bottom } = chart.getBoundingClientRect()
+      if (top < toolbarHeight || bottom > window.innerHeight) {
+        window.scrollBy({ top: top - toolbarHeight })
+      }
+    })
+  }
 
   function filterCategory(category?: string) {
     if (!category) setCategories(new Set(NOTE_CLASSES))
@@ -384,37 +397,46 @@ export function Explorer({ catalog }: ExplorerProps) {
               <button className="resume-dismiss" type="button" aria-label="Dismiss the resume suggestion" title="Dismiss" onClick={() => setResumeDismissed(true)}>×</button>
             </div></div>}
             <div className="toolbar" id="activity"><div className="shell">
-              <div className="controls">
+              <div className="timeline-controls">
                 <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); selectPeriod(null) }} placeholder="Search English or Chinese titles and problems…" aria-label="Search Notes" />
-                <select className="control" value={status} onChange={event => { setStatus(event.target.value); selectPeriod(null) }} aria-label="Note status">
-                  <option value="all">All statuses</option><option value="implemented">Implemented</option><option value="rejected">Rejected</option><option value="proposed">Proposed</option>
-                </select>
-                <select className="control" value={lifecycle} onChange={event => { setLifecycle(event.target.value); selectPeriod(null) }} aria-label="Note lifecycle">
-                  <option value="all">All lifecycles</option><option value="implemented">Active implemented</option><option value="archived">Archived</option><option value="proposed">Proposed</option><option value="rejected">Rejected</option>
-                </select>
+                <MultiFilter kind="status" selected={statuses} onChange={next => { setStatuses(next); selectPeriod(null) }} />
+                <MultiFilter kind="lifecycle" selected={lifecycles} onChange={next => { setLifecycles(next); selectPeriod(null) }} />
                 <div className="segmented" aria-label="Global Note language"><button className={globalLanguage === 'en' ? 'active' : ''} type="button" onClick={() => setAllLanguages('en')}>English</button><button className={globalLanguage === 'zh' ? 'active' : ''} type="button" onClick={() => setAllLanguages('zh')}>中文</button></div>
-                <div className="segmented" aria-label="Note order"><button className={newestFirst ? '' : 'active'} type="button" onClick={() => setOrder(false)}>Oldest first</button><button className={newestFirst ? 'active' : ''} type="button" onClick={() => setOrder(true)}>Newest first</button></div>
+                <div className="segmented" role="group" aria-label="Timeline and chart order">
+                  <button className={newestFirst ? '' : 'active'} type="button" aria-pressed={!newestFirst} onClick={() => setOrder(false)}>Oldest first</button>
+                  <button className={newestFirst ? 'active' : ''} type="button" aria-pressed={newestFirst} onClick={() => setOrder(true)}>Newest first</button>
+                </div>
                 <span className="count">{visibleNotes.length} / {catalog.notes.length}</span>
+                <div className="segmented chart-toggle">
+                  <button type="button" className={showChart ? 'active' : ''} aria-controls="commit-chart" aria-expanded={showChart} onClick={toggleChart}>
+                    <ChartIcon />
+                    {showChart ? 'Hide chart' : 'Show chart'}
+                  </button>
+                </div>
               </div>
               <div className="tag-filters" aria-label="Note type filters">
-                <button className="tag-filter" type="button" aria-pressed={allCategories} onClick={() => filterCategory()}>{zh ? '全部' : 'All'}</button>
+                <button className="tag-filter" type="button" aria-pressed={allCategories} onClick={() => filterCategory()}>All</button>
                 {NOTE_CLASSES.map(category => <button className="tag-filter" key={category} type="button" aria-pressed={!allCategories && categories.has(category)} onClick={() => filterCategory(category)}>{category}</button>)}
-                {period && <button className="tag-filter clear-period" type="button" onClick={() => selectPeriod(null)} title={zh ? '清除日期筛选' : 'Clear date filter'}>
+                {period && <button className="tag-filter clear-period" type="button" onClick={() => selectPeriod(null)} title="Clear date filter">
                   {period.start}{period.end !== period.start && ` – ${period.end}`} ×
                 </button>}
               </div>
             </div></div>
-            {catalog.notes.length > 0 && <NoteActivity
-              notes={matchedNotes}
-              firstDate={catalog.notes[0].date}
-              lastDate={catalog.notes[catalog.notes.length - 1].date}
-              language={globalLanguage}
-              category={categories.size === 1 ? [...categories][0] : undefined}
-              interval={interval}
-              onInterval={unit => { updateView('interval', unit === 'month' ? '' : unit); selectPeriod(null) }}
-              selected={period}
-              onSelect={selectPeriod}
-            />}
+            <div id="commit-chart" ref={chartRef} hidden={!showChart}>
+              {showChart && catalog.notes.length > 0 && <NoteActivity
+                notes={matchedNotes}
+                newestFirst={newestFirst}
+                firstDate={catalog.notes[0].date}
+                lastDate={catalog.notes[catalog.notes.length - 1].date}
+                categories={categories}
+                grouped={grouped}
+                onGrouped={setGrouped}
+                interval={interval}
+                onInterval={unit => { updateView('interval', unit === 'month' ? '' : unit); selectPeriod(null) }}
+                selected={period}
+                onSelect={selectPeriod}
+              />}
+            </div>
             <div className="timeline-region" onClick={event => { if (focusedNoteId && !(event.target as Element).closest('.note-card')) setFocusedNoteId(null) }}>
               <div className="shell">
                 <div className="legend"><span><i className="implemented" />Implemented / Archived</span><span><i className="rejected" />Rejected</span><span><i className="proposed" />Proposed</span></div>

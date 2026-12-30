@@ -1,6 +1,6 @@
 # DeepSeek Harness Atlas
 
-**Live: [dsh-atlas.vercel.app](https://dsh-atlas.vercel.app)**
+**Live: [dsh-atlas.yaozeyuan.online](https://dsh-atlas.yaozeyuan.online)**
 
 A development timeline and roadmap for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), reconstructed from its repository-native Skills and bilingual Agent Notes.
 
@@ -9,10 +9,10 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 ## What you can explore
 
 - A chronological Git-tree-style timeline with one node per Agent Note.
-- A monthly, weekly, or daily bar chart of the matching Notes. Select a bar to narrow the timeline, then select it again to clear the date range.
+- An optional monthly, weekly, or daily chart with combined totals or side-by-side bars by category.
 - Implemented and archived decisions in green, rejected proposals in red, and active proposals in amber.
 - Multi-select filters for architecture, bug fixes, features, process, simplification, and testing.
-- An order control that keeps the oldest-first trunk by default and reverses it to newest first.
+- **Oldest first** and **Newest first** sort the timeline and the chart together. The oldest period appears first by default.
 - A reading position kept in the browser, offered back on your next visit as a dismissible "Continue reading" bar.
 - A path through the Notes you opened, with back and forward controls that name the Note they return to.
 - English and Chinese at both global and per-Note level.
@@ -87,10 +87,15 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) or the [monthly bug-fix chart in Chinese](http://localhost:3000/?category=bug-fix&lang=zh#activity).
+Open [http://localhost:3000](http://localhost:3000) or [the timeline filtered to bug fixes with Chinese content](http://localhost:3000/?category=bug-fix&lang=zh#activity).
 
-Select a category to focus on it, add more categories to compare their combined counts, or choose All to reset.
-Each English/Chinese pair counts once, using the date in its filename. Weeks run Monday through Sunday.
+Select **Show chart** to open the collapsed chart. **Combined** shows the sum of the selected categories.
+**Grouped** puts their bars side by side. Select a period to filter the timeline, then select it again to clear the date range.
+The status and lifecycle menus each allow multiple selections. A record must match one selection in each
+active menu. **Reset** clears only that menu.
+
+The chart labels each bilingual Agent Note pair as one commit and uses the date in its filename.
+The counts can differ from Git history. Weeks run Monday through Sunday.
 The chart keeps the full catalog date range, including periods with zero matches. The first and last
 periods can be partial. The URL preserves the category selection, language, and chart interval.
 
@@ -170,11 +175,15 @@ when new data commits land.
 
 ## Deployment
 
-The site is deployed on Vercel as the personal-account project `dsh-atlas`, connected to this GitHub
-repository: pushes to `main` go to production, other branches get preview URLs.
+The site is deployed on Vercel as the project `dsh-atlas`. Pushes to `main` go to production.
+Other branches get preview URLs.
+
+The root layout loads [Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) when
+`VERCEL_ENV` is `production`. Enable Web Analytics in the Vercel project before deploying.
+Local builds and preview deployments skip tracking.
 
 Vercel provides `VERCEL_PROJECT_PRODUCTION_URL`, which the app uses for canonical metadata, Open Graph
-URLs, `robots.txt`, and `sitemap.xml`. For another hosting provider, set the public origin explicitly:
+URLs, `robots.txt`, and `sitemap.xml`. On other hosts, set the public origin at build time.
 
 ```sh
 NEXT_PUBLIC_SITE_URL=https://atlas.example.com pnpm build
