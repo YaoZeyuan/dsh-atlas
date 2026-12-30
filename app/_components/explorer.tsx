@@ -411,7 +411,7 @@ export function Explorer({ catalog }: ExplorerProps) {
                 </div>
                 <span className="count">{visibleNotes.length} / {catalog.notes.length}</span>
                 <div className="segmented chart-toggle">
-                  <button type="button" className={showChart ? 'active' : ''} aria-controls="commit-chart" aria-expanded={showChart} onClick={toggleChart}>
+                  <button type="button" className={showChart ? 'active' : ''} aria-controls="note-activity-chart" aria-expanded={showChart} onClick={toggleChart}>
                     <ChartIcon />
                     {showChart ? 'Hide chart' : 'Show chart'}
                   </button>
@@ -425,7 +425,7 @@ export function Explorer({ catalog }: ExplorerProps) {
                 </button>}
               </div>
             </div></div>
-            <div id="commit-chart" ref={chartRef} hidden={!showChart}>
+            <div id="note-activity-chart" ref={chartRef} hidden={!showChart}>
               {showChart && catalog.notes.length > 0 && <NoteActivity
                 notes={matchedNotes}
                 newestFirst={newestFirst}

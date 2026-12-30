@@ -47,7 +47,7 @@ export function ChartIcon() {
 }
 
 function countLabel(n: number) {
-  return `${n} ${n === 1 ? 'commit' : 'commits'}`
+  return `${n} ${n === 1 ? 'Note' : 'Notes'}`
 }
 
 export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categories, grouped, onGrouped, interval, onInterval, selected, onSelect }: ActivityProps) {
@@ -79,7 +79,7 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
       <header className={styles.header}>
         <h3 id="activity-title">
           <ChartIcon />
-          Commit activity
+          Development activity
         </h3>
         <span className={styles.summary}>{category && `${category} · `}{countLabel(notes.length)} · {firstDate} – {lastDate}</span>
         <div className={styles.options}>
@@ -101,7 +101,7 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
           </div>
         </div>
       </header>
-      {!notes.length ? <p className={styles.empty}>No matching commits</p> : <>
+      {!notes.length ? <p className={styles.empty}>No matching Notes</p> : <>
         {series.length > 1 && <div className={styles.legend}>
           <span>{highlighted ? range(highlighted) : 'All dates'}</span>
           {series.map(key => (
@@ -115,7 +115,7 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
             {ticks.map(tick => <span key={tick}>{tick}</span>)}
           </div>
           <div key={`${interval}-${split}-${newestFirst}`} className={styles.scroll}>
-            <div className={styles.plot} role="group" aria-label="Filter commits by date"
+            <div className={styles.plot} role="group" aria-label="Filter Notes by date"
               onPointerLeave={() => setHovered(null)} onBlur={() => setHovered(null)}>
               <div className={styles.grid} aria-hidden="true">
                 {ticks.map(tick => <i key={tick} />)}

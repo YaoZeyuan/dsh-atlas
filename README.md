@@ -95,8 +95,8 @@ Select **Show chart** to open the collapsed chart. **Combined** shows the sum of
 The status and lifecycle menus each allow multiple selections. A record must match one selection in each
 active menu. **Reset** clears only that menu.
 
-The chart labels each bilingual Agent Note pair as one commit and uses the date in its filename.
-The counts can differ from Git history. Weeks run Monday through Sunday.
+The **Development activity** chart counts each bilingual Agent Note pair as one Note
+and uses the date in its filename. Weeks run Monday through Sunday.
 The chart keeps the full catalog date range, including periods with zero matches. The first and last
 periods can be partial. The URL preserves the category selection, language, and chart interval.
 

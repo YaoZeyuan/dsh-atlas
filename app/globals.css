@@ -69,7 +69,7 @@ button, input, select { color: inherit; font: inherit; }
   align-items: center;
 }
 .timeline-controls .search { min-width: 0; }
-#commit-chart:not([hidden]) { display: flow-root; }
+#note-activity-chart:not([hidden]) { display: flow-root; }
 .control { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; height: 40px; outline: none; padding-inline: 12px; }
 .control:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(23, 105, 223, 0.12); }
 .search { flex: 1; min-width: 260px; }
