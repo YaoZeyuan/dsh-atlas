@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
+import { useLocale } from '@/lib/locale'
 import type { Language, NoteBodyRecord } from '@/lib/types'
 
 interface NoteTarget {
@@ -27,29 +28,30 @@ function resolveRelativePath(href: string, sourcePath: string) {
 }
 
 export function NoteBody({ bodyPath, language, sourcePath, sourceRepository, sourceRevision, notePathIndex, onNavigate }: NoteBodyProps) {
+  const { t } = useLocale()
   const [record, setRecord] = useState<NoteBodyRecord | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
     fetch(bodyPath, { signal: controller.signal })
       .then(response => {
-        if (!response.ok) throw new Error(`Could not load this Note (${response.status})`)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return response.json() as Promise<NoteBodyRecord>
       })
       .then(setRecord)
       .catch(cause => {
         if (cause instanceof DOMException && cause.name === 'AbortError') return
-        setError(cause instanceof Error ? cause.message : 'Could not load this Note')
+        setError(cause instanceof Error ? cause.message : '')
       })
     return () => controller.abort()
   }, [bodyPath])
 
-  if (error) return <p className="note-load-state error">{error}</p>
-  if (!record) return <p className="note-load-state">Loading Note…</p>
+  if (error !== null) return <p className="note-load-state error">{t.explorer.noteError}{error && ` (${error})`}</p>
+  if (!record) return <p className="note-load-state">{t.explorer.loadingNote}</p>
 
   return (
-    <div className="markdown">
+    <div className="markdown" lang={language}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

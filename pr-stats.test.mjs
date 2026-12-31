@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { attachUsage, levels, stages, summarize } from './lib/pr-stats.mjs'
 
-const unavailable = { number: 1, sha: 'a'.repeat(40), date: '2026-10-20', title: 'Entry', kind: 'merge', status: 'unavailable', scores: null }
+const unavailable = { number: 1, sha: 'a'.repeat(40), date: '2026-10-20', title: 'Entry', kind: 'merge', category: 'other', status: 'unavailable', scores: null }
 const complete = scores => ({ status: 'complete', scores })
 
 test('matched null counts as a missing declaration, while absent records keep their scores', () => {

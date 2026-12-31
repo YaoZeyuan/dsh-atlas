@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 
+import { useLocale } from '@/lib/locale'
 import { groupActivityByCategory, type Interval, type NotePeriod } from '@/lib/note-activity'
 import styles from './note-activity.module.css'
 
 interface ActivityProps {
+  kind?: 'note' | 'pr'
   notes: readonly { date: string; category: string }[]
   newestFirst: boolean
   firstDate: string
@@ -16,8 +18,6 @@ interface ActivityProps {
   selected: NotePeriod | null
   onSelect: (period: NotePeriod | null) => void
 }
-
-const labels = { month: 'Month', week: 'Week', day: 'Day' }
 
 function axisLabel(start: string, interval: Interval) {
   if (interval === 'month') return `${start.slice(2, 4)}/${start.slice(5, 7)}`
@@ -46,11 +46,12 @@ export function ChartIcon() {
   )
 }
 
-function countLabel(n: number) {
-  return `${n} ${n === 1 ? 'Note' : 'Notes'}`
-}
-
-export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categories, grouped, onGrouped, interval, onInterval, selected, onSelect }: ActivityProps) {
+export function NoteActivity({ kind = 'note', notes, newestFirst, firstDate, lastDate, categories, grouped, onGrouped, interval, onInterval, selected, onSelect }: ActivityProps) {
+  const { t } = useLocale()
+  const labels = t.chart
+  const unit = labels[kind]
+  const categoryNames: Record<string, string> = kind === 'note' ? t.explorer.categories : t.pr.categories
+  const countLabel = (count: number) => count.toLocaleString('en-US') + ' ' + (count === 1 ? unit.one : unit.many)
   const [hovered, setHovered] = useState<number | null>(null)
   const series = useMemo(() => [...categories], [categories])
   const category = series.length === 1 ? series[0] : undefined
@@ -75,23 +76,23 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
   const tabStop = hovered ?? Math.max(0, selectedIndex)
 
   return (
-    <section className={`shell ${styles.activity}`} data-category={category} aria-labelledby="activity-title">
+    <section className={`${kind === 'note' ? 'shell' : ''} ${styles.activity}`} data-category={category} aria-labelledby="activity-title">
       <header className={styles.header}>
         <h3 id="activity-title">
           <ChartIcon />
-          Development activity
+          {unit.title}
         </h3>
-        <span className={styles.summary}>{category && `${category} · `}{countLabel(notes.length)} · {firstDate} – {lastDate}</span>
+        <span className={styles.summary}>{category && `${categoryNames[category]} · `}{countLabel(notes.length)} · {firstDate} – {lastDate}</span>
         <div className={styles.options}>
-          <div className={`segmented ${styles.switcher}`} role="group" aria-label="Category display">
+          <div className={`segmented ${styles.switcher}`} role="group" aria-label={labels.display}>
             <button type="button" className={!grouped ? 'active' : ''} aria-pressed={!grouped} onClick={() => onGrouped(false)}>
-              Combined
+              {labels.combined}
             </button>
             <button type="button" className={grouped ? 'active' : ''} aria-pressed={grouped} onClick={() => onGrouped(true)}>
-              Grouped
+              {labels.grouped}
             </button>
           </div>
-          <div className={`segmented ${styles.switcher}`} role="group" aria-label="Time interval">
+          <div className={`segmented ${styles.switcher}`} role="group" aria-label={labels.interval}>
             {(['month', 'week', 'day'] as const).map(unit => (
               <button key={unit} type="button" className={unit === interval ? 'active' : ''} aria-pressed={unit === interval}
                 onClick={() => { if (unit !== interval) { setHovered(null); onInterval(unit) } }}>
@@ -101,12 +102,12 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
           </div>
         </div>
       </header>
-      {!notes.length ? <p className={styles.empty}>No matching Notes</p> : <>
+      {!notes.length ? <p className={styles.empty}>{unit.empty}</p> : <>
         {series.length > 1 && <div className={styles.legend}>
-          <span>{highlighted ? range(highlighted) : 'All dates'}</span>
+          <span>{highlighted ? range(highlighted) : labels.all}</span>
           {series.map(key => (
             <span key={key} data-category={key}>
-              <i aria-hidden="true" />{key} <b>{highlighted ? highlighted.byCategory[key] : totals[key]}</b>
+              <i aria-hidden="true" />{categoryNames[key]} <b>{highlighted ? highlighted.byCategory[key] : totals[key]}</b>
             </span>
           ))}
         </div>}
@@ -115,7 +116,7 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
             {ticks.map(tick => <span key={tick}>{tick}</span>)}
           </div>
           <div key={`${interval}-${split}-${newestFirst}`} className={styles.scroll}>
-            <div className={styles.plot} role="group" aria-label="Filter Notes by date"
+            <div className={styles.plot} role="group" aria-label={unit.filter}
               onPointerLeave={() => setHovered(null)} onBlur={() => setHovered(null)}>
               <div className={styles.grid} aria-hidden="true">
                 {ticks.map(tick => <i key={tick} />)}
@@ -123,7 +124,7 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
               {periods.map((period, i) => {
                 const active = selected?.start === period.start
                 const showLabel = i % labelEvery === 0 && (interval !== 'day' || i === 0 || periods.length - i > 4)
-                const breakdown = grouped ? series.map(key => `${key} ${period.byCategory[key]}`) : []
+                const breakdown = grouped ? series.map(key => `${categoryNames[key]} ${period.byCategory[key]}`) : []
                 return (
                   <button key={period.start} type="button" className={styles.column}
                     style={split ? { minWidth: groupWidth } : undefined}
@@ -156,10 +157,10 @@ export function NoteActivity({ notes, newestFirst, firstDate, lastDate, categori
         </div>
         <div className={styles.footer}>
           <span>
-            {!highlighted && (series.length > 1 ? 'Peak total · ' : 'Peak · ')}
+            {!highlighted && (series.length > 1 ? labels.peakTotal : labels.peak) + ' · '}
             {range(detail)} · <b>{countLabel(detail.count)}</b>
           </span>
-          <span>{selected ? 'Select the same period to clear the date filter' : 'Select a bar to filter the timeline'}</span>
+          <span>{selected ? labels.clear : labels.select}</span>
         </div>
       </>}
     </section>

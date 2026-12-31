@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import './globals.css'
 import { OceanCurrent } from './_components/ocean-current'
+import { LocaleProvider } from '@/lib/locale'
 import { getCatalog } from '@/lib/catalog'
 import { authorName, authorUrl, isPublicSite, siteAlternateName, siteName, siteUrl } from '@/lib/site'
 
@@ -72,7 +73,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en">
       <body>
         <OceanCurrent />
-        {children}
+        <LocaleProvider>{children}</LocaleProvider>
         {process.env.VERCEL_ENV === 'production' && <Analytics />}
       </body>
     </html>

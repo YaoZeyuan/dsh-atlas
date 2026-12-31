@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { useLocale } from '@/lib/locale'
 import styles from './multi-filter.module.css'
 
 interface MultiFilterProps {
@@ -8,28 +9,16 @@ interface MultiFilterProps {
   onChange: (next: Set<string>) => void
 }
 
-const filters = {
-  status: {
-    group: 'Status',
-    all: 'All statuses',
-    options: { implemented: 'Implemented', rejected: 'Rejected', proposed: 'Proposed' },
-  },
-  lifecycle: {
-    group: 'Lifecycle',
-    all: 'All lifecycles',
-    options: { implemented: 'Active implemented', archived: 'Archived', proposed: 'Proposed', rejected: 'Rejected' },
-  },
-}
-
 export function MultiFilter({ kind, selected, onChange }: MultiFilterProps) {
+  const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const panelId = useId()
-  const { group, all, options } = filters[kind]
+  const { group, all, options } = t.explorer[kind]
   const items = Object.entries(options)
   const chosen = items.filter(([value]) => selected.has(value)).map(([, label]) => label)
-  const title = chosen.length ? `${group} · ${chosen.join(', ')}` : all
+  const title = chosen.length ? `${group} · ${chosen.join(t.explorer.separator)}` : all
 
   useEffect(() => {
     if (!open) return
@@ -72,9 +61,9 @@ export function MultiFilter({ kind, selected, onChange }: MultiFilterProps) {
       </button>
       {open && <div className={styles.panel} id={panelId} role="group" aria-label={group}>
         <div className={styles.header}>
-          <span>{group} · Multi-select</span>
+          <span>{group} · {t.explorer.multi}</span>
           <button type="button" aria-disabled={!chosen.length} onClick={() => chosen.length && onChange(new Set())}>
-            Reset
+            {t.explorer.reset}
           </button>
         </div>
         {items.map(([value, label]) => (

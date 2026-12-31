@@ -15,18 +15,19 @@ function entry(sha, parents, message) {
 }
 
 function evidence(message) {
-  return attributeSignals(entry(first, [anchor], message), first, anchor, [{ sha: first }]).get(first)
+  return attributeSignals(entry(first, [], message), first, [{ sha: first }]).get(first)
 }
 
 test('a shared branch is counted once and an unreported earlier merge keeps its own evidence', () => {
   const output = [
+    entry(anchor, [], 'Initial commit'),
     entry(early, [anchor], 'fix bot comments'),
     entry(shared, [early], '处理 ds-review-bot 意见'),
     entry(first, [early, shared], 'address ds-review-bot findings'),
     entry(side, [shared], 'Co-authored-by: Codex <bot@example.org>'),
     entry(last, [first, side], 'Merge pull request #12 from team/topic'),
   ].join('')
-  const signals = attributeSignals(output, last, anchor, [{ sha: last }, { sha: first }])
+  const signals = attributeSignals(output, last, [{ sha: last }, { sha: first }])
   assert.deepEqual(signals, new Map([
     [first, { review: shared }],
     [last, { coauthor: side }],
@@ -35,11 +36,12 @@ test('a shared branch is counted once and an unreported earlier merge keeps its 
 
 test('the earliest evidence from each category survives when a PR has several matching commits', () => {
   const output = [
+    entry(anchor, [], 'Initial commit'),
     entry(shared, [anchor], 'fix(ptc): address the ds-review-bot warning'),
     entry(side, [shared], 'fix: address bot comments\n\nCo-authored-by: Claude Code <bot@example.org>'),
     entry(first, [anchor, side], 'Co-authored-by: Copilot <other@example.org>'),
   ].join('')
-  assert.deepEqual(attributeSignals(output, first, anchor, [{ sha: first }]).get(first), {
+  assert.deepEqual(attributeSignals(output, first, [{ sha: first }]).get(first), {
     review: shared, coauthor: side,
   })
 })
@@ -49,6 +51,9 @@ test('squash messages and explicit Codex review fixes return only commit IDs', (
     { review: first, coauthor: first })
   assert.deepEqual(evidence('Fix schema-DSL findings from the second Codex review'), { review: first })
   assert.deepEqual(evidence('fix(web): address Codex review comments'), { review: first })
+  assert.deepEqual(evidence('fix(subagent): address codex review round 3'), { review: first })
+  assert.deepEqual(evidence('fix(tools): address Codex review of arg validation (PR 1)'), { review: first })
+  assert.deepEqual(evidence('Correct the teardown order (Codex review round 2)'), { review: first })
   assert.deepEqual(evidence('Co-authored-by: GitHub Copilot <bot@example.org>'), { coauthor: first })
 })
 
@@ -66,7 +71,7 @@ test('ordinary reviews, product integrations, CI identities and branch names pro
   ].join('\n')), undefined)
 })
 
-test('an anchor on a side branch cannot serve as the first-parent cutoff', () => {
+test('the first-parent chain must reach a real root', () => {
   const output = entry(last, [first, anchor], 'fix bot comments')
-  assert.throws(() => attributeSignals(output, last, anchor, [{ sha: last }]), /first parent/)
+  assert.throws(() => attributeSignals(output, last, [{ sha: last }]), /first parent/)
 })

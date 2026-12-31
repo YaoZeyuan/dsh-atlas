@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Breadcrumbs, JsonLd, PageFrame } from '@/app/_components/page-frame'
+import { JsonLd, PageFrame } from '@/app/_components/page-frame'
 import { RenderedMarkdown } from '@/app/_components/rendered-markdown'
 import { getCatalog, getSkill, getSkillBody, skillHref } from '@/lib/catalog'
 import { absoluteUrl, isPublicSite, metaDescription, siteName } from '@/lib/site'
+
+import { SkillDocument } from '../skill-locale'
 
 export const dynamicParams = false
 
@@ -79,28 +80,16 @@ export default async function SkillPage({ params }: SkillPageProps) {
     <>
       <JsonLd data={structuredData} />
       <PageFrame active="skills" sourceRepository={catalog.sourceRepository} sourceBranch={catalog.sourceBranch} sourceRevision={catalog.sourceRevision} noteCount={catalog.notes.length}>
-        <article className="shell document">
-          <Breadcrumbs trail={[{ name: 'Atlas', href: '/' }, { name: 'Skills', href: '/skills' }, { name: skill.title }]} />
-          <div className="note-meta"><span className="badge category">{skill.group}</span><span className="skill-id">{skill.name}</span></div>
-          <h1>{skill.title}</h1>
-          <p className="document-summary">{skill.description}</p>
-          <div className="source-path"><a href={sourceLink} target="_blank" rel="noreferrer">{skill.sourcePath}</a></div>
-
-          <section className="document-body">
-            <h2 className="language-rule">Workflow</h2>
-            <ol className="workflow-steps">{skill.workflow.map(step => <li key={step}>{step}</li>)}</ol>
-          </section>
-
-          <section className="document-body">
-            <h2 className="language-rule">Full instructions</h2>
-            <RenderedMarkdown sourcePath={skill.sourcePath} sourceRepository={catalog.sourceRepository} sourceRevision={catalog.sourceRevision}>{body.content}</RenderedMarkdown>
-          </section>
-
-          <section className="related">
-            <h2>Other repository Skills</h2>
-            <ul>{siblings.map(entry => <li key={entry.id}><Link href={skillHref(entry.name)}>{entry.title}</Link> <span className="related-date">{entry.name}</span></li>)}</ul>
-          </section>
-        </article>
+        <SkillDocument
+          skill={{ name: skill.name, title: skill.title, description: skill.description }}
+          siblings={siblings.map(({ name, title }) => ({ name, title, description: '', href: skillHref(name) }))}
+          workflow={skill.workflow}
+          group={skill.group}
+          sourcePath={skill.sourcePath}
+          sourceLink={sourceLink}
+        >
+          <RenderedMarkdown sourcePath={skill.sourcePath} sourceRepository={catalog.sourceRepository} sourceRevision={catalog.sourceRevision}>{body.content}</RenderedMarkdown>
+        </SkillDocument>
       </PageFrame>
     </>
   )

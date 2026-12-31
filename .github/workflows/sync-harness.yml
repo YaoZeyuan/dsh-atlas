@@ -8,6 +8,7 @@ on:
       - 'sync-source.mjs'
       - 'build.mjs'
       - 'lib/pr-history.mjs'
+      - 'lib/pr-category.mjs'
       - 'lib/pr-signals.mjs'
   workflow_dispatch:
   repository_dispatch:

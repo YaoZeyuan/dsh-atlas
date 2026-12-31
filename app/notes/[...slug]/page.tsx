@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Breadcrumbs, JsonLd, PageFrame } from '@/app/_components/page-frame'
+import { JsonLd, PageFrame } from '@/app/_components/page-frame'
 import { RenderedMarkdown } from '@/app/_components/rendered-markdown'
 import { getCatalog, getNote, getNoteBody, getNotePathIndex, noteHref } from '@/lib/catalog'
 import { absoluteUrl, isPublicSite, metaDescription, siteName } from '@/lib/site'
 import type { NoteMetadata } from '@/lib/types'
+
+import { NoteBodies, NoteHeading, NoteNavigation } from '../note-locale'
 
 export const dynamicParams = false
 
@@ -61,7 +62,20 @@ export default async function NotePage({ params }: NotePageProps) {
   const previous = catalog.notes[position - 1]
   const next = catalog.notes[position + 1]
   const related = catalog.notes.filter(entry => entry.category === note.category && entry.id !== note.id).slice(-6).reverse()
-  const sourceLink = `${catalog.sourceRepository}/blob/${catalog.sourceRevision}/${note.sourcePath}`
+  const linkTo = (entry: NoteMetadata) => ({ href: noteHref(entry.id), title: entry.title })
+  const renderBody = (language: 'en' | 'zh') => (
+    <section key={language} className="document-body" lang={language === 'en' ? 'en' : 'zh-Hans'}>
+      <h2 className="language-rule">{language === 'en' ? 'English' : '中文'}</h2>
+      <RenderedMarkdown
+        sourcePath={language === 'en' ? note.sourcePath : note.sourcePath.replace(/\.md$/, '.zh.md')}
+        sourceRepository={catalog.sourceRepository}
+        sourceRevision={catalog.sourceRevision}
+        notePathIndex={notePathIndex}
+      >
+        {body.content[language]}
+      </RenderedMarkdown>
+    </section>
+  )
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -97,40 +111,24 @@ export default async function NotePage({ params }: NotePageProps) {
       <JsonLd data={structuredData} />
       <PageFrame active="notes" sourceRepository={catalog.sourceRepository} sourceBranch={catalog.sourceBranch} sourceRevision={catalog.sourceRevision} noteCount={catalog.notes.length}>
         <article className="shell document" data-status={note.status} data-category={note.category}>
-          <Breadcrumbs trail={[{ name: 'Atlas', href: '/' }, { name: 'Notes', href: '/notes' }, { name: note.title.en }]} />
-          <div className="note-meta">
-            <span>{note.date}</span>
-            <span className="badge status">{note.status}</span>
-            <span className="badge category">{note.category}</span>
-            {note.archived && <span className="badge">archived {note.archivedDate}</span>}
-          </div>
-          <h1>{note.title.en}</h1>
-          <p className="document-alt" lang="zh-Hans">{note.title.zh}</p>
-          <p className="document-summary">{summaryOf(note)}</p>
-          <div className="source-path"><a href={sourceLink} target="_blank" rel="noreferrer">{note.sourcePath}</a></div>
-          {note.sourceWarnings.length > 0 && <p className="source-warning">Source compatibility: {note.sourceWarnings.join('; ')}</p>}
-
-          <section className="document-body" lang="en">
-            <h2 className="language-rule">English</h2>
-            <RenderedMarkdown sourcePath={note.sourcePath} sourceRepository={catalog.sourceRepository} sourceRevision={catalog.sourceRevision} notePathIndex={notePathIndex}>{body.content.en}</RenderedMarkdown>
-          </section>
-
-          <section className="document-body" lang="zh-Hans">
-            <h2 className="language-rule">中文</h2>
-            <RenderedMarkdown sourcePath={note.sourcePath.replace(/\.md$/, '.zh.md')} sourceRepository={catalog.sourceRepository} sourceRevision={catalog.sourceRevision} notePathIndex={notePathIndex}>{body.content.zh}</RenderedMarkdown>
-          </section>
-
-          <nav className="document-nav" aria-label="Adjacent Notes">
-            {previous && <Link className="document-nav-link" href={noteHref(previous.id)} prefetch={false}><span>← Earlier</span>{previous.title.en}</Link>}
-            {next && <Link className="document-nav-link next" href={noteHref(next.id)} prefetch={false}><span>Later →</span>{next.title.en}</Link>}
-          </nav>
-
-          {related.length > 0 && (
-            <section className="related">
-              <h2>More {note.category} decisions</h2>
-              <ul>{related.map(entry => <li key={entry.id}><Link href={noteHref(entry.id)} prefetch={false}>{entry.title.en}</Link> <span className="related-date">{entry.date}</span></li>)}</ul>
-            </section>
-          )}
+          <NoteHeading
+            title={note.title}
+            date={note.date}
+            status={note.status}
+            category={note.category}
+            archivedDate={note.archived ? note.archivedDate : undefined}
+            summary={{ en: summaryOf(note), zh: note.summary.zh || note.statusLine.zh || note.title.zh }}
+            sourcePath={note.sourcePath}
+            sourceLink={`${catalog.sourceRepository}/blob/${catalog.sourceRevision}`}
+            sourceWarnings={note.sourceWarnings}
+          />
+          <NoteBodies en={renderBody('en')} zh={renderBody('zh')} />
+          <NoteNavigation
+            previous={previous && linkTo(previous)}
+            next={next && linkTo(next)}
+            related={related.map(entry => ({ ...linkTo(entry), date: entry.date }))}
+            category={note.category}
+          />
         </article>
       </PageFrame>
     </>

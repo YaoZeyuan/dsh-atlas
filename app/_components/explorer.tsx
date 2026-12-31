@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { LanguageSwitcher, skillCopy, useLocale } from '@/lib/locale'
 import type { ExplorerCatalog, Language } from '@/lib/types'
 import type { Interval, NotePeriod } from '@/lib/note-activity'
 import { filterNotes } from '@/lib/note-filters'
@@ -26,13 +27,18 @@ import {
   subscribeReading,
 } from '@/lib/reading-session'
 
+function LoadingBody({ kind }: { kind: 'loadingNote' | 'loadingSkill' }) {
+  const { t } = useLocale()
+  return <p className="note-load-state">{t.explorer[kind]}</p>
+}
+
 const NoteBody = dynamic(() => import('./note-body').then(module => module.NoteBody), {
-  loading: () => <p className="note-load-state">Loading Note renderer…</p>,
+  loading: () => <LoadingBody kind="loadingNote" />,
 })
 // Kept dynamic alongside NoteBody: a static import would pull react-markdown and its remark
 // pipeline into the explorer's initial bundle, where nothing needs them until a body is opened.
 const SkillBody = dynamic(() => import('./skill-body').then(module => module.SkillBody), {
-  loading: () => <p className="note-load-state">Loading Skill renderer…</p>,
+  loading: () => <LoadingBody kind="loadingSkill" />,
 })
 
 const NOTE_CLASSES = ['architecture', 'bug-fix', 'feature', 'process', 'simplification', 'testing'] as const
@@ -48,7 +54,7 @@ function subscribeView(listener: () => void) {
   }
 }
 
-function updateView(key: 'category' | 'lang' | 'interval', value: string) {
+function updateView(key: 'category' | 'interval', value: string) {
   const url = new URL(window.location.href)
   if (value) url.searchParams.set(key, value)
   else url.searchParams.delete(key)
@@ -66,8 +72,7 @@ function parseView(search: string) {
   const valid = NOTE_CLASSES.filter(category => requested?.includes(category))
   const unit = params.get('interval')
   const interval: Interval = unit === 'week' || unit === 'day' ? unit : 'month'
-  const globalLanguage: Language = params.get('lang') === 'zh' ? 'zh' : 'en'
-  return { categories: new Set<string>(valid.length ? valid : NOTE_CLASSES), interval, globalLanguage }
+  return { categories: new Set<string>(valid.length ? valid : NOTE_CLASSES), interval }
 }
 
 interface ExplorerProps {
@@ -88,6 +93,8 @@ function toggleSet<T>(source: Set<T>, value: T) {
 }
 
 export function Explorer({ catalog, children }: ExplorerProps) {
+  const { lang, t } = useLocale()
+  const copy = t.explorer
   const pathname = usePathname()
   const activeTab = pathname === '/explore/prs' ? 'prs' : pathname === '/explore/skills' ? 'skills' : 'notes'
   const [lastNotesSearch, setLastNotesSearch] = useState('')
@@ -98,7 +105,9 @@ export function Explorer({ catalog, children }: ExplorerProps) {
   const [statuses, setStatuses] = useState(() => new Set<string>())
   const [lifecycles, setLifecycles] = useState(() => new Set<string>())
   const search = useSyncExternalStore(subscribeView, () => window.location.search, () => '')
-  const { categories, interval, globalLanguage } = useMemo(() => parseView(search), [search])
+  const { categories, interval } = useMemo(() => parseView(search), [search])
+  const notesParams = new URLSearchParams(activeTab === 'notes' ? search : lastNotesSearch)
+  notesParams.set('lang', lang)
   const [showChart, setShowChart] = useState(false)
   const [grouped, setGrouped] = useState(false)
   const chartRef = useRef<HTMLDivElement>(null)
@@ -124,13 +133,19 @@ export function Explorer({ catalog, children }: ExplorerProps) {
   }, [catalog.notes, progress, resumeDismissed])
 
   const skillGroups = useMemo(() => [...new Set(catalog.skills.map(skill => skill.group))], [catalog.skills])
+  const groupLabels: Record<string, string> = copy.skillGroups
   const visibleSkills = useMemo(() => {
     const query = skillSearch.trim().toLowerCase()
-    return catalog.skills.filter(skill => (
-      (!query || `${skill.name} ${skill.title} ${skill.description}`.toLowerCase().includes(query)) &&
-      (skillGroup === 'all' || skill.group === skillGroup)
-    ))
-  }, [catalog.skills, skillGroup, skillSearch])
+    const steps: Record<string, string> = copy.workflow
+    return catalog.skills.flatMap(skill => {
+      if (skillGroup !== 'all' && skill.group !== skillGroup) return []
+      const localized = skillCopy(skill, lang)
+      const workflow = skill.workflow.map(step => steps[step] ?? step)
+      const fields = [skill.name, skill.title, skill.description, ...skill.workflow, localized.title, localized.description, ...workflow]
+      if (query && !fields.join(' ').toLowerCase().includes(query)) return []
+      return [{ ...localized, workflow }]
+    })
+  }, [catalog.skills, copy.workflow, lang, skillGroup, skillSearch])
 
   const matchedNotes = useMemo(() => filterNotes(catalog.notes, {
     search: noteSearch, categories, statuses, lifecycles,
@@ -219,7 +234,7 @@ export function Explorer({ catalog, children }: ExplorerProps) {
   }, [focusedNoteId, highlightedNoteId, pendingTarget, visibleCount])
 
   function languageFor(noteId: string) {
-    return languageOverrides[noteId] || globalLanguage
+    return languageOverrides[noteId] || lang
   }
 
   function revealNote(note: ExplorerCatalog['notes'][number], language: Language) {
@@ -286,11 +301,6 @@ export function Explorer({ catalog, children }: ExplorerProps) {
   const previous = backEntry(history)
   const next = forwardEntry(history)
 
-  function setAllLanguages(language: Language) {
-    updateView('lang', language === 'en' ? '' : language)
-    setLanguageOverrides({})
-  }
-
   function setOrder(reverse: boolean) {
     setNewestFirst(reverse)
     setVisibleCount(INITIAL_BATCH)
@@ -332,53 +342,55 @@ export function Explorer({ catalog, children }: ExplorerProps) {
       <div className="progress" aria-hidden="true" />
       <header className="shell topbar">
         <div className="brand"><b>DSH</b> / Atlas</div>
-        <nav className="tabs" aria-label="Explorer views">
+        <nav className="tabs" aria-label={copy.views}>
           <Link className={`tab ${activeTab === 'notes' ? 'active' : ''}`} aria-current={activeTab === 'notes' ? 'page' : undefined}
-            href={`/explore/notes${activeTab === 'notes' ? search : lastNotesSearch}`}>Notes</Link>
+            href={`/explore/notes?${notesParams}`}>{copy.notes}</Link>
           <Link className={`tab ${activeTab === 'skills' ? 'active' : ''}`} aria-current={activeTab === 'skills' ? 'page' : undefined}
-            href="/explore/skills" onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>Skills</Link>
+            href={`/explore/skills?lang=${lang}`} onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>{copy.skills}</Link>
           <Link className={`tab ${activeTab === 'prs' ? 'active' : ''}`} aria-current={activeTab === 'prs' ? 'page' : undefined}
-            href={globalLanguage === 'zh' ? '/explore/prs?lang=zh' : '/explore/prs'} prefetch={false}
-            onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>PRs</Link>
+            href={`/explore/prs?lang=${lang}`} prefetch={false}
+            onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>{copy.prs}</Link>
         </nav>
-        <div className="repo-links"><a className="repo-link" href="https://github.com/iyidgnaw/dsh-atlas" target="_blank" rel="noreferrer">dsh-atlas repo</a><a className="repo-link" href={`${catalog.sourceRepository}/tree/${catalog.sourceRevision}`} target="_blank" rel="noreferrer">Tracking {catalog.sourceBranch} @ {catalog.sourceRevision.slice(0, 10)}</a></div>
+        <div className="repo-links"><a className="repo-link" href="https://github.com/iyidgnaw/dsh-atlas" target="_blank" rel="noreferrer">{copy.repo}</a><a className="repo-link" href={`${catalog.sourceRepository}/tree/${catalog.sourceRevision}`} target="_blank" rel="noreferrer">{copy.tracking} {catalog.sourceBranch} @ {catalog.sourceRevision.slice(0, 10)}</a></div>
+        <LanguageSwitcher onChange={() => setLanguageOverrides({})} />
       </header>
 
       <main>
         {children}
         {activeTab !== 'prs' && <header className="shell site-hero">
-          <div className="eyebrow">A visual field guide</div>
+          <div className="eyebrow">{copy.eyebrow}</div>
           <h1>DeepSeek Harness Atlas</h1>
-          <p className="tagline">Skills, architecture, and decisions—mapped.</p>
-          <p className="learn">DSH Atlas is a development timeline and roadmap for DeepSeek Harness: {catalog.notes.length} bilingual Agent Notes and {catalog.skills.length} repository Skills, tracked from <a href={catalog.sourceRepository} target="_blank" rel="noreferrer">{catalog.sourceRepository}</a> on {catalog.sourceBranch} at revision {catalog.sourceRevision.slice(0, 12)}.</p>
+          <p className="tagline">{copy.tagline}</p>
+          <p className="learn">{copy.learn.replace('{notes}', String(catalog.notes.length)).replace('{skills}', String(catalog.skills.length))}<a href={catalog.sourceRepository} target="_blank" rel="noreferrer">{catalog.sourceRepository}</a>{copy.revision.replace('{branch}', catalog.sourceBranch).replace('{revision}', catalog.sourceRevision.slice(0, 12))}</p>
         </header>}
 
         {activeTab === 'skills' && (
           <section>
             <div className="shell section-intro">
-              <h2>Repository Skills</h2>
-              <p>Repeatable workflows for reviewing, documenting, simplifying, translating, validating, and shipping DeepSeek Harness.</p>
-              <div className="metrics"><span className="metric"><b>{catalog.skills.length}</b> Skills</span></div>
+              <h2>{copy.skillTitle}</h2>
+              <p>{copy.skillDescription}</p>
+              <div className="metrics"><span className="metric"><b>{catalog.skills.length}</b> {copy.skills}</span></div>
             </div>
             <div className="toolbar"><div className="shell controls">
-              <input className="control search" type="search" value={skillSearch} onChange={event => setSkillSearch(event.target.value)} placeholder="Search skills and workflows…" aria-label="Search skills" />
-              <select className="control" value={skillGroup} onChange={event => setSkillGroup(event.target.value)} aria-label="Skill group">
-                <option value="all">All groups</option>
-                {skillGroups.map(group => <option key={group} value={group}>{group}</option>)}
+              <input className="control search" type="search" value={skillSearch} onChange={event => setSkillSearch(event.target.value)} placeholder={copy.skillSearch} aria-label={copy.skillSearchLabel} />
+              <select className="control" value={skillGroup} onChange={event => setSkillGroup(event.target.value)} aria-label={copy.skillGroup}>
+                <option value="all">{copy.allGroups}</option>
+                {skillGroups.map(group => <option key={group} value={group}>{groupLabels[group] ?? group}</option>)}
               </select>
               <span className="count">{visibleSkills.length} / {catalog.skills.length}</span>
             </div></div>
+            {!visibleSkills.length && <div className="shell empty">{copy.noSkills}</div>}
             <div className="shell skills-grid">
               {visibleSkills.map(skill => {
                 const open = openSkills.has(skill.id)
                 return <article className={`skill-card ${open ? 'open' : ''}`} key={skill.id}>
                   <div className="skill-main">
                     <div className="skill-id">{skill.name}</div>
-                    <h3><Link className="permalink-title" href={`/skills/${skill.name}`} prefetch={false}>{skill.title}</Link></h3>
+                    <h3><Link className="permalink-title" href={`/skills/${skill.name}?lang=${lang}`} prefetch={false}>{skill.title}</Link></h3>
                     <p className="description">{skill.description}</p>
                     <div className="flow">{skill.workflow.map((step, index) => <div className="flow-step" data-step={index + 1} key={step}>{step}</div>)}</div>
                   </div>
-                  <button className="disclose" type="button" aria-expanded={open} onClick={() => setOpenSkills(current => toggleSet(current, skill.id))}>Read the full workflow</button>
+                  <button className="disclose" type="button" aria-expanded={open} onClick={() => setOpenSkills(current => toggleSet(current, skill.id))}>{open ? copy.closeSkill : copy.readSkill}</button>
                   {open && <div className="skill-source"><div className="source-path"><a href={`${catalog.sourceRepository}/blob/${catalog.sourceRevision}/${skill.sourcePath}`} target="_blank" rel="noreferrer">{skill.sourcePath}</a></div><div className="markdown"><SkillBody bodyPath={skill.bodyPath} /></div></div>}
                 </article>
               })}
@@ -388,46 +400,45 @@ export function Explorer({ catalog, children }: ExplorerProps) {
         {activeTab === 'notes' && (
           <section>
             <div className="shell section-intro">
-              <h2>Timeline</h2>
-              <p>One chronological trunk, one node per decision. Cards branch left and right; each Note can switch between English and Chinese.</p>
+              <h2>{copy.timeline}</h2>
+              <p>{copy.timelineDescription}</p>
               <div className="metrics">
-                <span className="metric"><b>{catalog.notes.length}</b> bilingual pairs</span>
-                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'implemented').length}</b> implemented</span>
-                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'rejected').length}</b> rejected</span>
-                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'proposed').length}</b> proposed</span>
+                <span className="metric"><b>{catalog.notes.length}</b> {copy.bilingual}</span>
+                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'implemented').length}</b> {copy.status.options.implemented}</span>
+                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'rejected').length}</b> {copy.status.options.rejected}</span>
+                <span className="metric"><b>{catalog.notes.filter(note => note.status === 'proposed').length}</b> {copy.status.options.proposed}</span>
               </div>
             </div>
             {resumeNote && progress && <div className="shell"><div className="resume-bar">
               <button className="resume-jump" type="button" onClick={resumeReading}>
-                <span className="resume-eyebrow">Continue reading</span>
+                <span className="resume-eyebrow">{copy.resume}</span>
                 <span className="resume-title">{resumeNote.title[progress.language]}</span>
-                <span className="resume-meta">{resumeNote.date} · {resumeNote.category}</span>
+                <span className="resume-meta">{resumeNote.date} · {copy.categories[resumeNote.category]}</span>
                 <span className="resume-arrow" aria-hidden="true">→</span>
               </button>
-              <button className="resume-dismiss" type="button" aria-label="Dismiss the resume suggestion" title="Dismiss" onClick={() => setResumeDismissed(true)}>×</button>
+              <button className="resume-dismiss" type="button" aria-label={copy.dismissResume} title={copy.dismiss} onClick={() => setResumeDismissed(true)}>×</button>
             </div></div>}
             <div className="toolbar" id="activity"><div className="shell">
               <div className="timeline-controls">
-                <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); selectPeriod(null) }} placeholder="Search English or Chinese titles and problems…" aria-label="Search Notes" />
+                <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); selectPeriod(null) }} placeholder={copy.noteSearch} aria-label={copy.noteSearchLabel} />
                 <MultiFilter kind="status" selected={statuses} onChange={next => { setStatuses(next); selectPeriod(null) }} />
                 <MultiFilter kind="lifecycle" selected={lifecycles} onChange={next => { setLifecycles(next); selectPeriod(null) }} />
-                <div className="segmented" aria-label="Global Note language"><button className={globalLanguage === 'en' ? 'active' : ''} type="button" onClick={() => setAllLanguages('en')}>English</button><button className={globalLanguage === 'zh' ? 'active' : ''} type="button" onClick={() => setAllLanguages('zh')}>中文</button></div>
-                <div className="segmented" role="group" aria-label="Timeline and chart order">
-                  <button className={newestFirst ? '' : 'active'} type="button" aria-pressed={!newestFirst} onClick={() => setOrder(false)}>Oldest first</button>
-                  <button className={newestFirst ? 'active' : ''} type="button" aria-pressed={newestFirst} onClick={() => setOrder(true)}>Newest first</button>
+                <div className="segmented" role="group" aria-label={copy.order}>
+                  <button className={newestFirst ? '' : 'active'} type="button" aria-pressed={!newestFirst} onClick={() => setOrder(false)}>{copy.oldest}</button>
+                  <button className={newestFirst ? 'active' : ''} type="button" aria-pressed={newestFirst} onClick={() => setOrder(true)}>{copy.newest}</button>
                 </div>
                 <span className="count">{visibleNotes.length} / {catalog.notes.length}</span>
                 <div className="segmented chart-toggle">
                   <button type="button" className={showChart ? 'active' : ''} aria-controls="note-activity-chart" aria-expanded={showChart} onClick={toggleChart}>
                     <ChartIcon />
-                    {showChart ? 'Hide chart' : 'Show chart'}
+                    {showChart ? copy.hideChart : copy.showChart}
                   </button>
                 </div>
               </div>
-              <div className="tag-filters" aria-label="Note type filters">
-                <button className="tag-filter" type="button" aria-pressed={allCategories} onClick={() => filterCategory()}>All</button>
-                {NOTE_CLASSES.map(category => <button className="tag-filter" key={category} type="button" aria-pressed={!allCategories && categories.has(category)} onClick={() => filterCategory(category)}>{category}</button>)}
-                {period && <button className="tag-filter clear-period" type="button" onClick={() => selectPeriod(null)} title="Clear date filter">
+              <div className="tag-filters" aria-label={copy.categoryLabel}>
+                <button className="tag-filter" type="button" aria-pressed={allCategories} onClick={() => filterCategory()}>{copy.all}</button>
+                {NOTE_CLASSES.map(category => <button className="tag-filter" key={category} type="button" aria-pressed={!allCategories && categories.has(category)} onClick={() => filterCategory(category)}>{copy.categories[category]}</button>)}
+                {period && <button className="tag-filter clear-period" type="button" onClick={() => selectPeriod(null)} title={copy.clearDate}>
                   {period.start}{period.end !== period.start && ` – ${period.end}`} ×
                 </button>}
               </div>
@@ -449,28 +460,28 @@ export function Explorer({ catalog, children }: ExplorerProps) {
             </div>
             <div className="timeline-region" onClick={event => { if (focusedNoteId && !(event.target as Element).closest('.note-card')) setFocusedNoteId(null) }}>
               <div className="shell">
-                <div className="legend"><span><i className="implemented" />Implemented / Archived</span><span><i className="rejected" />Rejected</span><span><i className="proposed" />Proposed</span></div>
+                <div className="legend"><span><i className="implemented" />{copy.implementedLegend}</span><span><i className="rejected" />{copy.status.options.rejected}</span><span><i className="proposed" />{copy.status.options.proposed}</span></div>
                 <div className={`timeline ${focusedNoteId ? `focused focus-${visibleNotes.findIndex(note => note.id === focusedNoteId) % 2 ? 'right' : 'left'}` : ''}`}>
                   {visibleNotes.slice(0, visibleCount).map((note, index) => <TimelineNote key={note.id} note={note} index={index} previousDate={visibleNotes[index - 1]?.date} language={languageFor(note.id)} open={focusedNoteId === note.id} highlighted={highlightedNoteId === note.id} sourceRepository={catalog.sourceRepository} sourceRevision={catalog.sourceRevision} notePathIndex={notePathIndex} onNavigate={openNote} onToggle={() => toggleNote(note)} onLanguage={() => setLanguageOverrides(current => ({ ...current, [note.id]: languageFor(note.id) === 'en' ? 'zh' : 'en' }))} />)}
-                  {visibleCount < visibleNotes.length && <div className="sentinel" ref={sentinelRef}>Loading more decisions…</div>}
+                  {visibleCount < visibleNotes.length && <div className="sentinel" ref={sentinelRef}>{copy.moreNotes}</div>}
                 </div>
-                {!visibleNotes.length && <div className="empty">No Agent Notes match these filters.</div>}
+                {!visibleNotes.length && <div className="empty">{copy.noNotes}</div>}
               </div>
             </div>
           </section>
         )}
       </main>
-      {activeTab === 'notes' && (previous || next) && <div className="history-control" aria-label="Reading history">
-        <button className="history-step" type="button" disabled={!previous} aria-label="Back to the previous Note" title={previous ? `Back to ${previous.title}` : 'The start of your path'} onClick={() => stepTo(-1)}>
+      {activeTab === 'notes' && (previous || next) && <div className="history-control" aria-label={copy.history}>
+        <button className="history-step" type="button" disabled={!previous} aria-label={copy.prevNote} title={previous ? copy.backTo.replace('{title}', previous.title) : copy.historyStart} onClick={() => stepTo(-1)}>
           <span className="history-arrow" aria-hidden="true">‹</span>
           {previous && <span className="history-label">{previous.title}</span>}
         </button>
-        <button className="history-step forward" type="button" disabled={!next} aria-label="Forward to the next Note" title={next ? `Forward to ${next.title}` : 'The end of your path'} onClick={() => stepTo(1)}>
+        <button className="history-step forward" type="button" disabled={!next} aria-label={copy.nextNote} title={next ? copy.forwardTo.replace('{title}', next.title) : copy.historyEnd} onClick={() => stepTo(1)}>
           <span className="history-arrow" aria-hidden="true">›</span>
         </button>
       </div>}
-      <button className="top-button" type="button" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>↑</button>
-      <footer className="footer"><div className="shell"><Link href="/notes">All {catalog.notes.length} Agent Notes</Link> · <Link href="/skills">All {catalog.skills.length} Skills</Link> · Source: <a href={catalog.sourceRepository} target="_blank" rel="noreferrer">{catalog.sourceRepository}</a></div></footer>
+      <button className="top-button" type="button" aria-label={copy.top} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>↑</button>
+      <footer className="footer"><div className="shell"><Link href={`/notes?lang=${lang}`}>{copy.allNotes.replace('{count}', String(catalog.notes.length))}</Link> · <Link href={`/skills?lang=${lang}`}>{copy.allSkills.replace('{count}', String(catalog.skills.length))}</Link> · {copy.source} · <a href={catalog.sourceRepository} target="_blank" rel="noreferrer">{catalog.sourceRepository}</a></div></footer>
     </>
   )
 }
@@ -491,6 +502,11 @@ interface TimelineNoteProps {
 }
 
 function TimelineNote({ note, index, previousDate, language, open, highlighted, sourceRepository, sourceRevision, notePathIndex, onNavigate, onToggle, onLanguage }: TimelineNoteProps) {
+  const { lang, t } = useLocale()
+  const copy = t.explorer
+  const warnings: Record<string, string> = copy.warnings
+  const sourcePath = language === 'zh' ? note.sourcePath.replace(/\.md$/, '.zh.md') : note.sourcePath
+  const permalink = `/notes/${note.id}?lang=${lang}`
   return <>
     {note.date !== previousDate && <div className="date-row"><span>{note.date}</span></div>}
     <article className={`timeline-item ${index % 2 ? 'right' : 'left'} ${open ? 'focused' : ''} ${highlighted ? 'destination-highlight' : ''}`} data-status={note.status} data-category={note.category} data-note-id={note.id}>
@@ -498,16 +514,20 @@ function TimelineNote({ note, index, previousDate, language, open, highlighted, 
       <div className={`note-card ${open ? 'open' : ''}`}>
         <div className="note-head">
           <button className="note-open" type="button" aria-expanded={open} onClick={onToggle}>
-            <span className="note-meta"><span>{note.date}</span><span className="badge status">{note.status}</span><span className="badge category">{note.category}</span>{note.archived && <span className="badge">archived</span>}{note.sourceWarnings.length > 0 && <span className="badge warning">source format</span>}</span>
-            <h3 className="note-title">{note.title[language]}</h3>
-            <p className="note-summary">{note.summary[language] || note.statusLine[language]}</p>
+            <span className="note-meta"><span>{note.date}</span><span className="badge status">{copy.status.options[note.status]}</span><span className="badge category">{copy.categories[note.category]}</span>{note.archived && <span className="badge">{copy.lifecycle.options.archived}</span>}{note.sourceWarnings.length > 0 && <span className="badge warning">{copy.sourceFormat}</span>}</span>
+            <h3 className="note-title" lang={language}>{note.title[language]}</h3>
+            <p className="note-summary" lang={language}>{note.summary[language] || note.statusLine[language]}</p>
           </button>
-          <div className="card-actions"><Link className="mini-button permalink" href={`/notes/${note.id}`} prefetch={false} aria-label={`Open the full page for ${note.title.en}`} title="Open the full Note page">↗</Link><button className="mini-button" type="button" onClick={onLanguage}>{language === 'en' ? '中文' : 'EN'}</button><button className="expand-button" type="button" aria-label={open ? 'Collapse Note' : 'Expand Note'} onClick={onToggle}>＋</button></div>
+          <div className="card-actions">
+            <Link className="mini-button permalink" href={permalink} prefetch={false} aria-label={copy.openPage.replace('{title}', note.title[language])} title={copy.openNote}>↗</Link>
+            <button className="mini-button" type="button" onClick={onLanguage} aria-label={language === 'en' ? copy.readZh : copy.readEn}>{language === 'en' ? '中文' : 'EN'}</button>
+            <button className="expand-button" type="button" aria-label={open ? copy.collapseNote : copy.expandNote} onClick={onToggle}>＋</button>
+          </div>
         </div>
         {open && <div className="note-detail">
-          <div className="source-path"><a href={`${sourceRepository}/blob/${sourceRevision}/${note.sourcePath}`} target="_blank" rel="noreferrer">{note.sourcePath}</a> · <Link href={`/notes/${note.id}`} prefetch={false}>permalink</Link></div>
-          {note.sourceWarnings.length > 0 && <p className="source-warning">Source compatibility: {note.sourceWarnings.join('; ')}</p>}
-          <NoteBody bodyPath={note.bodyPath} language={language} sourcePath={note.sourcePath} sourceRepository={sourceRepository} sourceRevision={sourceRevision} notePathIndex={notePathIndex} onNavigate={onNavigate} />
+          <div className="source-path"><a href={`${sourceRepository}/blob/${sourceRevision}/${sourcePath}`} target="_blank" rel="noreferrer">{sourcePath}</a> · <Link href={permalink} prefetch={false}>{copy.permalink}</Link></div>
+          {note.sourceWarnings.length > 0 && <p className="source-warning">{copy.sourceCompatibility} · {note.sourceWarnings.map(warning => warnings[warning] ?? warning).join(copy.separator)}</p>}
+          <NoteBody bodyPath={note.bodyPath} language={language} sourcePath={sourcePath} sourceRepository={sourceRepository} sourceRevision={sourceRevision} notePathIndex={notePathIndex} onNavigate={onNavigate} />
         </div>}
       </div>
     </article>

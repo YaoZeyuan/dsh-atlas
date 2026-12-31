@@ -1,14 +1,12 @@
 import Link from 'next/link'
 
-import { Breadcrumbs, JsonLd, PageFrame } from '@/app/_components/page-frame'
+import { JsonLd, PageFrame } from '@/app/_components/page-frame'
 import { noteHref } from '@/lib/catalog'
-import { notePageCount, notePageHref, notesForPage, notesIndexStructuredData, notesPerPage } from '@/lib/note-pages.mjs'
+import { notePageCount, notesForPage, notesIndexStructuredData, notesPerPage } from '@/lib/note-pages.mjs'
 import { absoluteUrl, notesIndexDescription, siteName } from '@/lib/site'
 import type { Catalog, NoteMetadata } from '@/lib/types'
 
-function monthLabel(date: string) {
-  return new Date(`${date.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-}
+import { MonthLabel, NotePages, NoteRow, NotesHeading } from './note-locale'
 
 export function NotesIndex({ catalog, page }: { catalog: Catalog; page: number }) {
   const notes = notesForPage(catalog.notes, page, notesPerPage)
@@ -30,15 +28,22 @@ export function NotesIndex({ catalog, page }: { catalog: Catalog; page: number }
     <>
       <JsonLd data={notesIndexStructuredData({ page, pageNoteCount: notes.length, siteName, description: notesIndexDescription, url: absoluteUrl })} />
       <PageFrame active="notes" sourceRepository={catalog.sourceRepository} sourceBranch={catalog.sourceBranch} sourceRevision={catalog.sourceRevision} noteCount={catalog.notes.length}>
-        <div className="shell index-head">
-          <Breadcrumbs trail={[{ name: 'Atlas', href: '/' }, { name: 'Notes' }]} />
-          <h1>All Agent Notes</h1>
-          <p className="index-lede">{notesIndexDescription} Browse the same corpus as an interactive timeline on the <Link href="/">Atlas home page</Link>.</p>
-          <div className="metrics"><span className="metric"><b>{catalog.notes.length}</b> bilingual pairs</span><span className="metric"><b>{counts.implemented}</b> implemented</span><span className="metric"><b>{counts.rejected}</b> rejected</span><span className="metric"><b>{counts.proposed}</b> proposed</span></div>
-        </div>
+        <NotesHeading total={catalog.notes.length} counts={counts} />
         <div className="shell index-list">
-          {months.map(month => <section key={month.key}><h2 className="index-month">{monthLabel(month.key)}<span>{month.notes.length}</span></h2><ul>{month.notes.map(note => <li key={note.id} data-status={note.status} data-category={note.category}><Link href={noteHref(note.id)} prefetch={false}><span className="index-date">{note.date}</span><span className="index-title">{note.title.en}<span className="index-alt" lang="zh-Hans">{note.title.zh}</span></span><span className="index-badges"><span className="badge status">{note.status}</span><span className="badge category">{note.category}</span></span></Link></li>)}</ul></section>)}
-          <nav className="document-nav" aria-label="Note pages">{page > 1 && <Link className="document-nav-link" href={notePageHref(page - 1)}>← Newer Notes</Link>}<span>Page {page} of {pages}</span>{page < pages && <Link className="document-nav-link next" href={notePageHref(page + 1)}>Older Notes →</Link>}</nav>
+          {months.map(month => (
+            <section key={month.key}>
+              <h2 className="index-month"><MonthLabel month={month.key} /><span>{month.notes.length}</span></h2>
+              <ul>{month.notes.map(note => (
+                <li key={note.id} data-status={note.status} data-category={note.category}>
+                  <Link href={noteHref(note.id)} prefetch={false}>
+                    <span className="index-date">{note.date}</span>
+                    <NoteRow title={note.title} status={note.status} category={note.category} />
+                  </Link>
+                </li>
+              ))}</ul>
+            </section>
+          ))}
+          <NotePages page={page} pages={pages} />
         </div>
       </PageFrame>
     </>

@@ -1,0 +1,345 @@
+{
+  "language": "语言",
+  "chart": {
+    "display": "图表显示方式",
+    "combined": "合计",
+    "grouped": "分组",
+    "interval": "时间粒度",
+    "month": "月",
+    "week": "周",
+    "day": "日",
+    "all": "全部日期",
+    "peak": "峰值",
+    "peakTotal": "总量峰值",
+    "clear": "再次选择同一时段可清除筛选",
+    "select": "点击柱形按日期筛选",
+    "note": {
+      "title": "开发活动",
+      "one": "篇笔记",
+      "many": "篇笔记",
+      "empty": "没有符合条件的笔记",
+      "filter": "按日期筛选笔记"
+    },
+    "pr": {
+      "title": "PR 合入趋势",
+      "one": "条 PR",
+      "many": "条 PR",
+      "empty": "没有符合条件的 PR",
+      "filter": "按日期筛选 PR"
+    }
+  },
+  "skillSummaries": {
+    "agent-experience": {
+      "title": "设计智能体工具",
+      "description": "从模型的使用体验出发，设计工具名称、说明、参数和提示词。"
+    },
+    "cordis-styling-nitpicking": {
+      "title": "Cordis 插件评审",
+      "description": "检查 Cordis 插件及其调用的辅助代码，关注生命周期、资源释放和代码风格。"
+    },
+    "dsh-archive-agent-notes": {
+      "title": "管理决策笔记",
+      "description": "创建、审查和归档决策笔记，识别已被新决策取代的记录。"
+    },
+    "dsh-ci-test-reliability": {
+      "title": "提高持续集成测试的稳定性",
+      "description": "排查因并发、时钟、进程和运行环境差异导致的偶发测试失败。"
+    },
+    "dsh-client-ui-ux": {
+      "title": "客户端界面与交互",
+      "description": "设计和评审界面布局、间距、图标、视觉层次与交互行为。"
+    },
+    "dsh-code-review": {
+      "title": "独立评审 PR",
+      "description": "根据仓库约定和防御性编程规范，独立检查改动、回归风险与测试覆盖。"
+    },
+    "dsh-create-upgrade-guide": {
+      "title": "编写升级指南",
+      "description": "为 CLI、配置、插件接口、会话数据或 SDK 的不兼容变更记录迁移步骤。"
+    },
+    "dsh-cua-macos-signing": {
+      "title": "macOS 应用签名",
+      "description": "为从源码运行电脑操作功能的开发者配置固定的本地签名密钥。"
+    },
+    "dsh-doc-writing": {
+      "title": "撰写技术文档",
+      "description": "根据读者需求组织说明、更新软件包文档，并核对文档网站内容。"
+    },
+    "dsh-error-handling": {
+      "title": "设计错误处理",
+      "description": "明确错误由谁处理、如何限制影响范围，以及怎样向用户报告可操作的信息。"
+    },
+    "dsh-find-simplifications": {
+      "title": "寻找简化机会",
+      "description": "用代码和测试证据判断哪些实现可以合并、移除或简化。"
+    },
+    "dsh-merging-stacked-prs": {
+      "title": "合并相互依赖的 PR",
+      "description": "按依赖顺序检查、同步和合并多层 PR，处理分支更新与提交历史。"
+    },
+    "dsh-official-plugin-artwork": {
+      "title": "设计官方插件图标",
+      "description": "为正式插件和实验插件制作图标与简短的功能预览。"
+    },
+    "dsh-pr-description": {
+      "title": "编写 PR 说明",
+      "description": "组织变更说明、验证结果与各开发阶段的人机分工记录。"
+    },
+    "dsh-pre-push-checks": {
+      "title": "推送前检查",
+      "description": "根据改动范围选择本地验证项目，核对测试、构建与发布准备情况。"
+    },
+    "dsh-prose-standard": {
+      "title": "统一文字规范",
+      "description": "检查文档、注释和界面文案的术语、语气及表达是否清楚。"
+    },
+    "dsh-public-content-check": {
+      "title": "检查公开内容",
+      "description": "检查对外发布的链接、数据、示例和录制内容，避免泄露敏感信息。"
+    },
+    "dsh-responsive-ui": {
+      "title": "响应式布局",
+      "description": "检查移动端和桌面端的布局、触摸目标、文字换行与截断。"
+    },
+    "dsh-session-projection": {
+      "title": "会话投影",
+      "description": "从会话事件构建或更新派生状态，检查重放行为及一致性。"
+    },
+    "dsh-speed-up-perf": {
+      "title": "性能分析与优化",
+      "description": "设计贴近真实负载的基准，定位瓶颈并验证优化效果。"
+    },
+    "dsh-translate-docs": {
+      "title": "双语文档翻译",
+      "description": "整理待翻译变更，协调中英文文档更新并验证两种语言的内容。"
+    },
+    "dsh-trim-cot-leakage": {
+      "title": "清理推理过程痕迹",
+      "description": "检查说明、设计记录和注释，保留决策依据并去掉冗余的推演过程。"
+    },
+    "record-browser-gif": {
+      "title": "录制浏览器演示",
+      "description": "录制网页交互流程，生成便于展示和复核的 GIF 动图。"
+    }
+  },
+  "explorer": {
+    "views": "浏览视图",
+    "notes": "笔记",
+    "skills": "技能",
+    "prs": "PR",
+    "repo": "dsh-atlas 仓库",
+    "tracking": "跟踪分支",
+    "eyebrow": "开发图谱",
+    "tagline": "了解 DeepSeek Harness 的技能、架构与设计决策。",
+    "learn": "DSH Atlas 收录了 {notes} 篇双语决策笔记和 {skills} 项仓库技能，记录 DeepSeek Harness 的开发历程。数据来自 ",
+    "revision": " 的 {branch} 分支，提交为 {revision}。",
+    "skillTitle": "仓库技能",
+    "skillDescription": "查看团队如何评审代码、编写和翻译文档、简化实现、验证改动及发布 DeepSeek Harness。",
+    "skillSearch": "搜索技能和工作流程…",
+    "skillSearchLabel": "搜索技能",
+    "skillGroup": "技能分组",
+    "allGroups": "全部分组",
+    "skillGroups": {
+      "Knowledge": "知识管理",
+      "Review": "代码评审",
+      "Docs": "文档",
+      "Architecture": "架构",
+      "Delivery": "交付",
+      "Quality": "质量",
+      "Media": "媒体",
+      "Other": "其他"
+    },
+    "readSkill": "查看完整流程原文",
+    "closeSkill": "收起完整流程",
+    "noSkills": "没有符合筛选条件的技能。",
+    "timeline": "决策时间线",
+    "timelineDescription": "每张卡片记录一项决策。展开卡片可阅读全文，也可以单独切换这篇笔记的语言。",
+    "bilingual": "篇双语笔记",
+    "resume": "继续阅读",
+    "dismissResume": "关闭继续阅读提示",
+    "dismiss": "关闭",
+    "noteSearch": "搜索中英文标题和问题描述…",
+    "noteSearchLabel": "搜索笔记",
+    "status": {
+      "group": "状态",
+      "all": "全部状态",
+      "options": {
+        "implemented": "已实施",
+        "rejected": "已否决",
+        "proposed": "提案中"
+      }
+    },
+    "lifecycle": {
+      "group": "生命周期",
+      "all": "全部生命周期",
+      "options": {
+        "implemented": "已实施且未归档",
+        "archived": "已归档",
+        "proposed": "提案中",
+        "rejected": "已否决"
+      }
+    },
+    "multi": "多选",
+    "reset": "重置",
+    "separator": "、",
+    "order": "时间线与图表排序",
+    "oldest": "最早优先",
+    "newest": "最新优先",
+    "hideChart": "收起图表",
+    "showChart": "显示图表",
+    "categoryLabel": "按笔记类型筛选",
+    "all": "全部",
+    "categories": {
+      "architecture": "架构",
+      "bug-fix": "缺陷修复",
+      "feature": "功能",
+      "process": "流程",
+      "simplification": "简化",
+      "testing": "测试"
+    },
+    "clearDate": "清除日期筛选",
+    "implementedLegend": "已实施 / 已归档",
+    "moreNotes": "正在加载更多决策…",
+    "noNotes": "没有符合筛选条件的笔记。",
+    "history": "阅读历史",
+    "prevNote": "返回上一篇笔记",
+    "backTo": "返回《{title}》",
+    "historyStart": "已到阅读历史开头",
+    "nextNote": "前往下一篇笔记",
+    "forwardTo": "前往《{title}》",
+    "historyEnd": "已到阅读历史末尾",
+    "top": "回到顶部",
+    "allNotes": "全部 {count} 篇笔记",
+    "allSkills": "全部 {count} 项技能",
+    "source": "来源",
+    "sourceFormat": "原文格式",
+    "openPage": "打开《{title}》详情页",
+    "openNote": "打开笔记详情页",
+    "collapseNote": "收起笔记",
+    "expandNote": "展开笔记",
+    "permalink": "固定链接",
+    "readZh": "阅读这篇笔记的中文版",
+    "readEn": "阅读这篇笔记的英文版",
+    "sourceCompatibility": "原文格式说明",
+    "warnings": {
+      "Chinese title uses a compatible non-canonical header": "中文标题使用了兼容的非标准格式",
+      "Chinese status uses a compatible non-canonical header": "中文状态使用了兼容的非标准格式"
+    },
+    "loadingNote": "正在加载笔记…",
+    "loadingSkill": "正在加载技能…",
+    "noteError": "无法加载这篇笔记",
+    "skillError": "无法加载此技能",
+    "workflow": {
+      "Read contracts": "阅读归档要求",
+      "Check supersession": "检查是否已有替代决策",
+      "Classify future value": "评估后续价值",
+      "Move complete triplets": "移动成套的三个文件",
+      "Seal and verify": "封存并验证",
+      "Verify base and head": "核对基线与最新提交",
+      "Map change scope": "确定改动范围",
+      "Trace contracts": "追踪接口约定",
+      "Check evidence": "核验证据",
+      "Report findings": "报告问题",
+      "Locate canonical source": "查找权威来源",
+      "Classify change": "判断变更类型",
+      "Update allowlist": "更新允许列表",
+      "Verify projected links": "检查站点链接",
+      "Run docs gates": "运行文档检查",
+      "Locate responsibility": "明确文档职责",
+      "Set detail level": "确定详略",
+      "Choose tutorial or reference": "选择教程或参考文档",
+      "Remove slop": "删去冗余内容",
+      "Verify structure": "检查结构",
+      "Map consumers": "梳理调用方",
+      "Find dead surfaces": "找出闲置接口",
+      "Prove deletion": "确认可以删除",
+      "Record trade-offs": "记录取舍",
+      "Verify absence": "验证清理结果",
+      "Read live stack": "查看当前 PR 依赖",
+      "Verify each head": "核对各 PR 最新提交",
+      "Merge dependencies first": "先合并依赖项",
+      "Recheck retargets": "复查目标分支",
+      "Confirm final state": "确认最终状态",
+      "Verify base": "核对基线",
+      "Run change-scope": "运行 change-scope",
+      "Map gate families": "确定检查类别",
+      "Run sufficient checks": "执行所需检查",
+      "Report evidence": "报告验证结果",
+      "Confirm scope": "确认范围",
+      "List propositions": "列出要点",
+      "Preserve conditions": "保留适用条件",
+      "Remove narration": "删去过程叙述",
+      "Verify coverage": "检查是否遗漏",
+      "Read pairing contract": "阅读配对规则",
+      "Choose source language": "确定原文语言",
+      "Preserve structure": "保留文档结构",
+      "Update counterpart": "更新对应译文",
+      "Record and verify": "记录并验证",
+      "Find unresolved references": "查找含义不清的引用",
+      "Classify leakage": "判断泄露类型",
+      "Preserve facts": "保留事实",
+      "Rewrite from HEAD": "依据 HEAD 重写",
+      "Rerun probes": "重新检测",
+      "Fix commit and environment": "固定提交与环境",
+      "Design key states": "规划关键状态",
+      "Capture by state": "逐一录制",
+      "Encode deterministically": "按固定参数编码",
+      "Publish when requested": "按要求发布"
+    }
+  },
+  "archive": {
+    "breadcrumb": "面包屑导航",
+    "timeline": "交互式时间线",
+    "allNotes": "全部决策笔记",
+    "allSkills": "全部技能",
+    "footer": "DSH Atlas 收录了 {count} 篇双语决策笔记，原文来自",
+    "notesDescription": "中英对照阅读 DeepSeek Harness 关于架构、功能、缺陷修复、开发流程、代码简化与测试的决策记录。",
+    "browseTimeline": "浏览交互式时间线",
+    "notePages": "笔记分页",
+    "newer": "较新的笔记",
+    "older": "较早的笔记",
+    "page": "第 {page} 页，共 {pages} 页",
+    "adjacent": "相邻笔记",
+    "earlier": "上一篇",
+    "later": "下一篇",
+    "related": "更多「{category}」决策",
+    "workflow": "工作流程",
+    "instructions": "完整说明（英文原文）",
+    "otherSkills": "仓库中的其他技能"
+  },
+  "pr": {
+    "title": "PR 合入记录",
+    "intro": "按时间和类型浏览 master 的变更。点击标题即可在 GitHub 查看对应的提交和代码差异。",
+    "search": "标题、PR 编号或 SHA",
+    "categoryFilter": "按变更类型筛选",
+    "all": "全部",
+    "categories": {
+      "feat": "新功能",
+      "fix": "修复",
+      "refactor": "重构",
+      "docs": "文档",
+      "test": "测试",
+      "other": "其他"
+    },
+    "evidence": "按提交线索筛选",
+    "anyEvidence": "全部记录",
+    "review": "机器人评审",
+    "coauthor": "AI 共同署名",
+    "order": "记录和图表的时间顺序",
+    "newest": "最新在前",
+    "oldest": "最早在前",
+    "hideChart": "隐藏图表",
+    "showChart": "显示图表",
+    "clear": "清除筛选",
+    "clearDate": "清除日期筛选",
+    "results": "PR 索引",
+    "empty": "没有符合筛选条件的记录。",
+    "pagination": "PR 记录分页",
+    "previous": "上一页",
+    "next": "下一页",
+    "page": "页码",
+    "method": "统计口径",
+    "definition": "沿 master 第一父链，从提交标题识别 PR 编号。日期按北京时间统计，星号标记待确认的编号。未识别出编号的提交数",
+    "signals": "“机器人评审”链接指向明确提到处理机器人反馈的提交，“AI 共同署名”链接指向明确列出工具为共同作者的提交。每类线索在一条记录中只计一次。"
+  }
+}

@@ -15,7 +15,7 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 - **Oldest first** and **Newest first** sort the timeline and the chart together. The oldest period appears first by default.
 - A reading position kept in the browser, offered back on your next visit as a dismissible "Continue reading" bar.
 - A path through the Notes you opened, with back and forward controls that name the Note they return to.
-- English and Chinese at both global and per-Note level.
+- English and Chinese across Notes, Skills and PRs, with individual Note overrides.
 - Focus mode that expands one Note across the tree, then zooms out on scroll or a click in the surrounding Timeline region.
 - Internal Agent Note links that navigate to and repeatedly highlight the destination node.
 - Eleven repository Skills with their purpose, workflow, source, and full instructions.
@@ -28,7 +28,7 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 | --- | --- |
 | `/`, `/explore/notes` | Interactive Notes timeline, filters, chart and focus mode |
 | `/explore/skills` | Search and filter Skills and expand workflows |
-| `/explore/prs` | Filter mainline PRs by week or month and explore declared AI involvement by stage |
+| `/explore/prs` | Filter PRs by type, title, number, commit, month, week or day |
 | `/notes` | Every Agent Note, newest first, grouped by month |
 | `/notes/<lifecycle>/<class>/<date>-<topic>` | One Note, both languages, with adjacent and related Notes |
 | `/skills` | All repository Skills |
@@ -96,19 +96,18 @@ Select **Show chart** to open the collapsed chart. **Combined** shows the sum of
 The status and lifecycle menus each allow multiple selections. A record must match one selection in each
 active menu. **Reset** clears only that menu.
 
-The **Development activity** chart counts each bilingual Agent Note pair as one Note
-and uses the date in its filename. Weeks run Monday through Sunday.
-The chart keeps the full catalog date range, including periods with zero matches. The first and last
-periods can be partial. The URL preserves the category selection, language, and chart interval.
+The **Development activity** chart counts each bilingual Agent Note pair once, using the date in its filename. The chart keeps the full catalog date range, including periods with zero matches. The Notes URL preserves the category selection, language, and chart interval.
+
+The top-right language switch applies across the site. An explicit `?lang=zh` or `?lang=en` overrides a saved choice for the current view. On first visit, Atlas selects the first supported language in the browser's preferences and falls back to English. The static HTML is English before hydration. The two UI dictionaries live in `locales/zh-cn.json` and `locales/en.json`. Chinese Skill summaries supplement the upstream English catalog. Untranslated content, PR titles and the original Skill instructions remain in the source language.
 
 The committed snapshot is enough for development and production builds. To refresh it, run
-`pnpm sync`. This keeps enough `master` history in `.cache/deepseek-harness` to reach the AI Usage template change (#6524), regenerates `public/data/`, and checks the result against the fetched commit.
+`pnpm sync`. This fetches the full public `master` commit history in `.cache/deepseek-harness`, regenerates `public/data/`, and checks the result against the fetched commit.
 
-## PR history and AI Usage
+## PR history
 
-[`/explore/prs`](http://localhost:3000/explore/prs) identifies PR numbers in first-parent commit subjects from 20 October 2026 (UTC+8), the first full day after #6524. It flags uncertain matches and skips unrecognised subjects. Git supplies the mainline dates and titles. The public mirror lacks the original workflow's PR descriptions.
+[`/explore/prs`](http://localhost:3000/explore/prs) scans the public first-parent history of `master` for merge messages and numbered subjects. It marks tentative matches with an asterisk and skips unrecognised subjects. Dates use the mainline commit time in UTC+8. The title prefix determines one category per entry (`feat`, `fix`, `refactor`, `docs`, `test` or `other`). Combined and grouped views share the Notes chart. Links open Git commits because the public mirror lacks the original PR descriptions.
 
-Use the browser or CLI to analyse a local JSON export you are authorised to read. Keep the file outside the site. Each entry needs `number`, `mergedAt`, `mergeCommit.oid` and `body`. Atlas matches merged PRs by number and full merge commit SHA.
+The CLI optionally analyses a local JSON export you are authorised to read. Keep the file outside the site. Each entry needs `number`, `mergedAt`, `mergeCommit.oid` and `body`. Atlas matches merged PRs by number and full merge commit SHA.
 
 ```sh
 pnpm prs
@@ -117,7 +116,7 @@ pnpm prs --input ../dsh-prs.json
 
 `pnpm prs` reads `../deepseek-harness` by default. Use `--source` to change the checkout. The CLI prints a summary. Use `pnpm prs --write` to refresh the public Git-only index at the catalog revision. The command refuses to combine local PR bodies with `--write`. Both `pnpm sync` and `pnpm data:build` regenerate the public index from Git alone.
 
-The completion rate divides complete declarations by matched descriptions, including empty ones. The page separates unavailable, missing and partial declarations. Stage distributions exclude incomplete declarations and `n/a` scores. Percentages reflect self-reported involvement. They cannot establish code volume or time saved. The #6013 template example is shown separately and excluded from totals.
+For local imports the CLI divides complete declarations by matched descriptions, including empty ones. Stage distributions exclude incomplete declarations and `n/a` scores. These self-reports cannot establish code volume or time saved. The dashboard uses Git records alone.
 
 ## Standalone HTML pages
 

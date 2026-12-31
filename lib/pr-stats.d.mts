@@ -5,6 +5,7 @@ export type PrRecord = {
   sha: string
   date: string
   title: string
+  category: 'feat' | 'fix' | 'refactor' | 'docs' | 'test' | 'other'
   signals?: { review?: string, coauthor?: string }
   kind: 'merge' | 'suffix' | 'candidate'
   status: 'unavailable' | 'missing' | 'partial' | 'complete'

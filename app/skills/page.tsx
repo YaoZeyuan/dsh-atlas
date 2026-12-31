@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 
-import { Breadcrumbs, JsonLd, PageFrame } from '@/app/_components/page-frame'
+import { JsonLd, PageFrame } from '@/app/_components/page-frame'
 import { getCatalog, skillHref } from '@/lib/catalog'
 import { absoluteUrl, isPublicSite, siteName } from '@/lib/site'
+
+import { SkillCard, SkillsHeading } from './skill-locale'
 
 const description = 'The repeatable workflows DeepSeek Harness keeps in its own repository — code review, documentation standards, simplification hunts, translation, pre-push checks, and release chores.'
 
@@ -48,23 +49,10 @@ export default async function SkillsIndexPage() {
     <>
       <JsonLd data={structuredData} />
       <PageFrame active="skills" sourceRepository={catalog.sourceRepository} sourceBranch={catalog.sourceBranch} sourceRevision={catalog.sourceRevision} noteCount={catalog.notes.length}>
-        <div className="shell index-head">
-          <Breadcrumbs trail={[{ name: 'Atlas', href: '/' }, { name: 'Skills' }]} />
-          <h1>Repository Skills</h1>
-          <p className="index-lede">{description}</p>
-          <div className="metrics"><span className="metric"><b>{catalog.skills.length}</b> Skills</span></div>
-        </div>
+        <SkillsHeading total={catalog.skills.length} />
         <div className="shell skills-grid">
-          {catalog.skills.map(skill => (
-            <article className="skill-card" key={skill.id}>
-              <div className="skill-main">
-                <div className="skill-id">{skill.name}</div>
-                <h2><Link href={skillHref(skill.name)}>{skill.title}</Link></h2>
-                <p className="description">{skill.description}</p>
-                <div className="flow">{skill.workflow.map((step, index) => <div className="flow-step" data-step={index + 1} key={step}>{step}</div>)}</div>
-              </div>
-              <Link className="disclose" href={skillHref(skill.name)}>Read the full workflow</Link>
-            </article>
+          {catalog.skills.map(({ id, name, title, description, workflow }) => (
+            <SkillCard key={id} skill={{ name, title, description, href: skillHref(name) }} workflow={workflow} />
           ))}
         </div>
       </PageFrame>

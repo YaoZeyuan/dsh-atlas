@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 
 import { matchBodies } from './lib/pr-bodies.mjs'
+import { categories } from './lib/pr-category.mjs'
 import { scanPullRequests } from './lib/pr-history.mjs'
 import { attachUsage, summarize } from './lib/pr-stats.mjs'
 
@@ -29,6 +30,7 @@ if (values.write) {
 const { records, ...metadata } = snapshot
 console.log(JSON.stringify({
   ...metadata,
+  categories: Object.fromEntries(categories.map(category => [category, records.filter(row => row.category === category).length])),
   candidates: records.filter(row => row.kind === 'candidate').length,
   review: records.filter(row => row.signals?.review).length,
   coauthor: records.filter(row => row.signals?.coauthor).length,
