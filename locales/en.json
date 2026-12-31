@@ -233,7 +233,7 @@
       "docs": "Docs",
       "test": "Tests",
       "other": "Other",
-      "merge": "Merges"
+      "merge": "Merge commits"
     },
     "hideChart": "Hide chart",
     "showChart": "Show chart",
@@ -250,7 +250,7 @@
     "prMode": "PR",
     "commitMode": "Commit",
     "commitTitle": "Commit history",
-    "commitIntro": "Each commit reachable from master counts once by its commit date. Commits with multiple parents are grouped as merges.",
+    "commitIntro": "Each commit reachable from master counts once by its commit date. Merge commits include branch syncs.",
     "commitSearch": "Title, PR # or SHA",
     "commitResults": "Commit index",
     "commitDefinition": "Dates use UTC+8. We use each commit’s own title prefix and classify multi-parent commits as merges. The PR number identifies the first PR to bring the commit onto master. Squashes retain only the public history.",
