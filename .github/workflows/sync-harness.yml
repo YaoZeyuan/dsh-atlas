@@ -14,7 +14,7 @@ on:
   repository_dispatch:
     types: [dsh-updated]
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '3,18,33,48 * * * *'
 
 concurrency:
   group: sync-harness-main

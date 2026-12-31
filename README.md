@@ -178,7 +178,7 @@ pnpm build
 
 ## Automated refresh
 
-[`sync-harness.yml`](.github/workflows/sync-harness.yml) checks upstream `master` every 15 minutes, at minutes 07, 22, 37 and 52 UTC. A `repository_dispatch` event of type `dsh-updated` requests the same check. Both skip the upstream clone when the revision is unchanged. A manual run or a change to the workflow or Git scanner on `main` forces regeneration. Runs are serialised. Only changes under `public/data/` trigger dependency installation, tests, a production build and a bot commit to `main`.
+[`sync-harness.yml`](.github/workflows/sync-harness.yml) schedules an upstream `master` check every 15 minutes, at minutes 03, 18, 33 and 48 UTC. GitHub may delay scheduled runs. A `repository_dispatch` event of type `dsh-updated` requests the same check. Both skip the upstream clone when the revision is unchanged. A manual run or a change to the workflow or Git scanner on `main` forces regeneration. Runs are serialised. Only changes under `public/data/` trigger dependency installation, tests, a production build and a bot commit to `main`.
 
 The bot builds both indexes from the same public revision as the Notes and Skills catalog. A PR entry includes the number, title, date, mainline SHA, category and identification method. One PR may cover several kinds of work. The separate commit index includes dates, titles, SHAs, categories and any associated PR numbers.
 
