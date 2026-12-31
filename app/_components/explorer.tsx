@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { ExplorerCatalog, Language } from '@/lib/types'
 import type { Interval, NotePeriod } from '@/lib/note-activity'
@@ -72,6 +72,7 @@ function parseView(search: string) {
 
 interface ExplorerProps {
   catalog: ExplorerCatalog
+  children: ReactNode
 }
 
 interface NoteTarget {
@@ -86,8 +87,9 @@ function toggleSet<T>(source: Set<T>, value: T) {
   return next
 }
 
-export function Explorer({ catalog }: ExplorerProps) {
-  const activeTab = usePathname() === '/explore/skills' ? 'skills' : 'notes'
+export function Explorer({ catalog, children }: ExplorerProps) {
+  const pathname = usePathname()
+  const activeTab = pathname === '/explore/prs' ? 'prs' : pathname === '/explore/skills' ? 'skills' : 'notes'
   const [lastNotesSearch, setLastNotesSearch] = useState('')
   const [skillSearch, setSkillSearch] = useState('')
   const [skillGroup, setSkillGroup] = useState('all')
@@ -335,19 +337,23 @@ export function Explorer({ catalog }: ExplorerProps) {
             href={`/explore/notes${activeTab === 'notes' ? search : lastNotesSearch}`}>Notes</Link>
           <Link className={`tab ${activeTab === 'skills' ? 'active' : ''}`} aria-current={activeTab === 'skills' ? 'page' : undefined}
             href="/explore/skills" onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>Skills</Link>
+          <Link className={`tab ${activeTab === 'prs' ? 'active' : ''}`} aria-current={activeTab === 'prs' ? 'page' : undefined}
+            href={globalLanguage === 'zh' ? '/explore/prs?lang=zh' : '/explore/prs'} prefetch={false}
+            onNavigate={() => { if (activeTab === 'notes') setLastNotesSearch(search) }}>PRs</Link>
         </nav>
         <div className="repo-links"><a className="repo-link" href="https://github.com/iyidgnaw/dsh-atlas" target="_blank" rel="noreferrer">dsh-atlas repo</a><a className="repo-link" href={`${catalog.sourceRepository}/tree/${catalog.sourceRevision}`} target="_blank" rel="noreferrer">Tracking {catalog.sourceBranch} @ {catalog.sourceRevision.slice(0, 10)}</a></div>
       </header>
 
       <main>
-        <header className="shell site-hero">
+        {children}
+        {activeTab !== 'prs' && <header className="shell site-hero">
           <div className="eyebrow">A visual field guide</div>
           <h1>DeepSeek Harness Atlas</h1>
           <p className="tagline">Skills, architecture, and decisions—mapped.</p>
           <p className="learn">DSH Atlas is a development timeline and roadmap for DeepSeek Harness: {catalog.notes.length} bilingual Agent Notes and {catalog.skills.length} repository Skills, tracked from <a href={catalog.sourceRepository} target="_blank" rel="noreferrer">{catalog.sourceRepository}</a> on {catalog.sourceBranch} at revision {catalog.sourceRevision.slice(0, 12)}.</p>
-        </header>
+        </header>}
 
-        {activeTab === 'skills' ? (
+        {activeTab === 'skills' && (
           <section>
             <div className="shell section-intro">
               <h2>Repository Skills</h2>
@@ -378,7 +384,8 @@ export function Explorer({ catalog }: ExplorerProps) {
               })}
             </div>
           </section>
-        ) : (
+        )}
+        {activeTab === 'notes' && (
           <section>
             <div className="shell section-intro">
               <h2>Timeline</h2>

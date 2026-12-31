@@ -15,10 +15,5 @@ export default async function ExplorerLayout({ children }: { children: ReactNode
     notes: catalog.notes.map(note => ({ id: note.id, date: note.date, lifecycle: note.lifecycle, category: note.category, status: note.status, archived: note.archived, sourcePath: note.sourcePath, title: note.title, statusLine: note.statusLine, summary: note.summary, sourceWarnings: note.sourceWarnings, bodyPath: note.bodyPath })),
   }
 
-  return (
-    <>
-      {children}
-      <Explorer catalog={explorerCatalog} />
-    </>
-  )
+  return <Explorer catalog={explorerCatalog}>{children}</Explorer>
 }

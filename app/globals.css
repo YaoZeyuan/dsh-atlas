@@ -301,6 +301,9 @@ a.disclose:hover { color: var(--blue); }
   .date-row span { margin-left: -5px; }
 }
 
+@media (max-width: 780px) {
+  .repo-links .repo-link:first-child { display: none; }
+}
 @media (max-width: 620px) {
   .shell { width: calc(100% - 24px); }
   .document { padding-block: 30px 20px; }
@@ -314,7 +317,7 @@ a.disclose:hover { color: var(--blue); }
   .resume-eyebrow, .resume-meta { display: none; }
   .resume-jump { gap: 0; }
   .topbar { gap: 8px; }
-  .tab { padding-inline: 12px; }
+  .tab { padding-inline: clamp(6px, 2.5vw, 12px); }
   .site-hero { padding-block: 44px 24px; }
   .site-hero h1 { font-size: 46px; }
   .search { min-width: 210px; }

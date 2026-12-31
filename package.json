@@ -10,6 +10,7 @@
     "start": "npx serve@latest out",
     "lint": "eslint .",
     "test": "node --test",
+    "prs": "node build-prs.mjs",
     "data:build": "node build.mjs --source .cache/deepseek-harness",
     "data:check": "node build.mjs --source .cache/deepseek-harness --check",
     "sync": "node sync-source.mjs",

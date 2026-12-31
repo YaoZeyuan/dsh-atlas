@@ -39,6 +39,12 @@ async function main() {
     const issue = conflictMarkerIssue(relative, await readFile(file, 'utf8'))
     if (issue) issues.push(issue)
   }
+  if (!issues.length) {
+    const load = async name => JSON.parse(await readFile(path.join(dataRoot, name), 'utf8'))
+    const catalog = await load('catalog.json')
+    const pulls = await load('pull-requests.json')
+    if (pulls.sourceRevision !== catalog.sourceRevision) issues.push('PR history and catalog revisions differ')
+  }
 
   console.log('DATA GUARD')
   console.log(`  files checked: ${files.length}`)

@@ -9,6 +9,8 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const cacheRoot = path.join(root, '.cache')
 const sourceRoot = path.join(cacheRoot, 'deepseek-harness')
 const remote = 'https://github.com/deepseek-ai/deepseek-harness.git'
+// Date-limited clones can stop on a recent merge whose other parent predates the cutoff.
+const history = ['--filter=blob:none', '--no-tags']
 
 async function exists(target) {
   try { await stat(target); return true } catch { return false }
@@ -24,11 +26,15 @@ function run(command, args) {
 
 await mkdir(cacheRoot, { recursive: true })
 if (!await exists(path.join(sourceRoot, '.git'))) {
-  await run('git', ['clone', '--depth', '1', '--branch', 'master', '--single-branch', remote, sourceRoot])
+  await run('git', ['clone', ...history, '--no-checkout', '--branch', 'master', '--single-branch', remote, sourceRoot])
+  await run('git', ['-C', sourceRoot, 'sparse-checkout', 'set', '.agents'])
+  await run('git', ['-C', sourceRoot, 'switch', '--detach', 'origin/master'])
 } else {
   const { stdout } = await execFile('git', ['-C', sourceRoot, 'remote', 'get-url', 'origin'])
   if (stdout.trim() !== remote) throw new Error(`Refusing to update unexpected origin: ${stdout.trim()}`)
-  await run('git', ['-C', sourceRoot, 'fetch', '--depth', '1', 'origin', 'master'])
+  const { stdout: shallow } = await execFile('git', ['-C', sourceRoot, 'rev-parse', '--is-shallow-repository'])
+  const deepen = shallow.trim() === 'true' ? ['--unshallow'] : []
+  await run('git', ['-C', sourceRoot, 'fetch', ...history, ...deepen, 'origin', 'master'])
   await run('git', ['-C', sourceRoot, 'switch', '--detach', 'FETCH_HEAD'])
 }
 

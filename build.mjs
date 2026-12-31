@@ -5,6 +5,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 
+import { scanPullRequests } from './lib/pr-history.mjs'
+
 export const SOURCE_REPOSITORY = 'https://github.com/deepseek-ai/deepseek-harness'
 export const LIFECYCLES = ['implemented', 'proposed', 'rejected', 'archived']
 export const NOTE_CLASSES = ['feature', 'bug-fix', 'simplification', 'architecture', 'process', 'testing']
@@ -214,7 +216,7 @@ async function sourceRevision(sourceRepo) {
   return stdout.trim()
 }
 
-async function writeData(root, skills, notes, revision) {
+async function writeData(root, skills, notes, revision, pulls) {
   const dataRoot = path.join(root, 'public', 'data')
   await rm(dataRoot, { recursive: true, force: true })
   await mkdir(path.join(dataRoot, 'notes'), { recursive: true })
@@ -227,6 +229,7 @@ async function writeData(root, skills, notes, revision) {
     notes: notes.map(publicRecord),
   }
   await writeFile(path.join(dataRoot, 'catalog.json'), `${JSON.stringify(catalog)}\n`)
+  await writeFile(path.join(dataRoot, 'pull-requests.json'), `${JSON.stringify(pulls)}\n`)
   for (const note of notes) {
     const target = path.join(dataRoot, 'notes', `${note.id}.json`)
     await mkdir(path.dirname(target), { recursive: true })
@@ -285,8 +288,10 @@ async function main() {
   reportInventory(notes)
   console.log(`  skills: ${skills.length}`)
   if (notes.invalid.length) throw new Error('Invalid Note-shaped sources found; see inventory above')
+  const pulls = await scanPullRequests(sourceRepo, revision)
+  console.log(`  PR references: ${pulls.records.length}, other mainline commits: ${pulls.skipped}`)
   if (!check) {
-    const dataRoot = await writeData(root, skills, notes.records, revision)
+    const dataRoot = await writeData(root, skills, notes.records, revision, pulls)
     console.log(`BUILT ${dataRoot}`)
     return
   }
@@ -300,6 +305,8 @@ async function main() {
   reportRecon('NOTES', noteRecon)
   reportRecon('SKILLS', skillRecon)
   const bodyFailures = await checkBodyFiles(root, notes.records, generatedNotes)
+  const saved = JSON.parse(await readFile(path.join(root, 'public', 'data', 'pull-requests.json'), 'utf8'))
+  if (JSON.stringify(saved) !== JSON.stringify(pulls)) bodyFailures.push('PR history differs from source')
   const skillBodyFailures = await checkSkillBodyFiles(root, skills, generatedSkills)
   if (catalog.sourceBranch !== 'master') bodyFailures.push(`catalog branch mismatch: ${catalog.sourceBranch}`)
   if (catalog.sourceRevision !== revision) bodyFailures.push(`catalog revision mismatch: ${catalog.sourceRevision} != ${revision}`)

@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl('/'), lastModified: newest, changeFrequency: 'daily', priority: 1 },
     { url: absoluteUrl('/explore/skills'), lastModified: newest, changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteUrl('/explore/prs'), changeFrequency: 'daily', priority: 0.8 },
     { url: absoluteUrl('/notes'), lastModified: newest, changeFrequency: 'daily', priority: 0.9 },
     { url: absoluteUrl('/skills'), lastModified: newest, changeFrequency: 'weekly', priority: 0.9 },
     ...Array.from({ length: Math.max(0, notePageCount(catalog.notes, notesPerPage) - 1) }, (_, index) => ({

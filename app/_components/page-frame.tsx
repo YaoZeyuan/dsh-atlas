@@ -21,6 +21,7 @@ export function PageFrame({ active, sourceRepository, sourceBranch, sourceRevisi
         <nav className="tabs" aria-label="Atlas sections">
           <Link className={`tab ${active === 'notes' ? 'active' : ''}`} href="/notes">Notes</Link>
           <Link className={`tab ${active === 'skills' ? 'active' : ''}`} href="/skills">Skills</Link>
+          <Link className="tab" prefetch={false} href="/explore/prs">PRs</Link>
         </nav>
         <div className="repo-links">
           <a className="repo-link" href={siteRepository} target="_blank" rel="noreferrer">dsh-atlas repo</a>

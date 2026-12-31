@@ -1,36 +1,75 @@
-name: Sync DeepSeek Harness notes
+name: Sync DeepSeek Harness data
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-harness.yml'
+      - 'sync-source.mjs'
+      - 'build.mjs'
+      - 'lib/pr-history.mjs'
+      - 'lib/pr-signals.mjs'
   workflow_dispatch:
+  repository_dispatch:
+    types: [dsh-updated]
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '7,22,37,52 * * * *'
+
+concurrency:
+  group: sync-harness-main
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm sync
-      - run: pnpm test
-      - run: pnpm build
-      - name: Commit refreshed data
+          ref: main
+      - name: Check upstream master
+        id: source
         run: |
-          if git diff --quiet -- public/data; then
-            echo "No data changes"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "sync=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          head=$(git ls-remote --exit-code https://github.com/deepseek-ai/deepseek-harness.git refs/heads/master)
+          current=$(jq -er '.sourceRevision' public/data/catalog.json)
+          if [[ "${head%%[[:space:]]*}" != "$current" ]]; then
+            echo "sync=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.source.outputs.sync == 'true'
+        with:
+          node-version: 24
+      - name: Refresh Git snapshot
+        if: steps.source.outputs.sync == 'true'
+        run: node sync-source.mjs
+      - name: Stage changed data
+        id: data
+        if: steps.source.outputs.sync == 'true'
+        run: |
+          git add -- public/data
+          if ! git diff --cached --quiet -- public/data; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.data.outputs.changed == 'true'
+      - name: Validate changed snapshot
+        if: steps.data.outputs.changed == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build
+      - name: Commit refreshed data
+        if: steps.data.outputs.changed == 'true'
+        run: |
           revision=$(node -p "require('./public/data/catalog.json').sourceRevision.slice(0, 12)")
           git config user.name "deepseek-harness-atlas[bot]"
           git config user.email "deepseek-harness-atlas[bot]@users.noreply.github.com"
-          git add public/data
           git commit -m "data: sync deepseek-harness ${revision}"
-          git push
+          git push origin HEAD:main

@@ -2,7 +2,7 @@
 
 **Live: [dsh-atlas.yaozeyuan.online](https://dsh-atlas.yaozeyuan.online)**
 
-A development timeline and roadmap for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), reconstructed from its repository-native Skills and bilingual Agent Notes.
+A development timeline and roadmap for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), reconstructed from its Skills, bilingual Agent Notes and Git history.
 
 The Atlas follows upstream `master`, records the exact source commit behind every generated snapshot, and turns the decision corpus into an interactive view for learning how the harness evolved.
 
@@ -28,13 +28,13 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 | --- | --- |
 | `/`, `/explore/notes` | Interactive Notes timeline, filters, chart and focus mode |
 | `/explore/skills` | Search and filter Skills and expand workflows |
+| `/explore/prs` | Filter mainline PRs by week or month and explore declared AI involvement by stage |
 | `/notes` | Every Agent Note, newest first, grouped by month |
 | `/notes/<lifecycle>/<class>/<date>-<topic>` | One Note, both languages, with adjacent and related Notes |
 | `/skills` | All repository Skills |
 | `/skills/<name>` | One Skill: workflow steps and full instructions |
 
-The two explorer views share a Next.js layout. Each has a separate URL, and navigating between
-them preserves filters and reading state. Existing links to the home page still open the timeline.
+The explorer views share a Next.js layout. Each has a separate URL. Existing links to the home page still open the timeline.
 The standalone indexes and detail pages remain readable without JavaScript.
 
 ## Architecture
@@ -51,6 +51,7 @@ DeepSeek Harness checkout:
 ```text
 public/data/catalog.json
 public/data/notes/<lifecycle>/<class>/<date>-<topic>.json
+public/data/pull-requests.json
 ```
 
 Every catalog snapshot stores the tracked branch and exact upstream commit. Source links in the UI
@@ -101,8 +102,22 @@ The chart keeps the full catalog date range, including periods with zero matches
 periods can be partial. The URL preserves the category selection, language, and chart interval.
 
 The committed snapshot is enough for development and production builds. To refresh it, run
-`pnpm sync`. This maintains a shallow, gitignored clone at `.cache/deepseek-harness`, fetches only upstream
-`master`, regenerates `public/data/`, and runs reconciliation against the fetched commit.
+`pnpm sync`. This keeps enough `master` history in `.cache/deepseek-harness` to reach the AI Usage template change (#6524), regenerates `public/data/`, and checks the result against the fetched commit.
+
+## PR history and AI Usage
+
+[`/explore/prs`](http://localhost:3000/explore/prs) identifies PR numbers in first-parent commit subjects from 20 October 2026 (UTC+8), the first full day after #6524. It flags uncertain matches and skips unrecognised subjects. Git supplies the mainline dates and titles. The public mirror lacks the original workflow's PR descriptions.
+
+Use the browser or CLI to analyse a local JSON export you are authorised to read. Keep the file outside the site. Each entry needs `number`, `mergedAt`, `mergeCommit.oid` and `body`. Atlas matches merged PRs by number and full merge commit SHA.
+
+```sh
+pnpm prs
+pnpm prs --input ../dsh-prs.json
+```
+
+`pnpm prs` reads `../deepseek-harness` by default. Use `--source` to change the checkout. The CLI prints a summary. Use `pnpm prs --write` to refresh the public Git-only index at the catalog revision. The command refuses to combine local PR bodies with `--write`. Both `pnpm sync` and `pnpm data:build` regenerate the public index from Git alone.
+
+The completion rate divides complete declarations by matched descriptions, including empty ones. The page separates unavailable, missing and partial declarations. Stage distributions exclude incomplete declarations and `n/a` scores. Percentages reflect self-reported involvement. They cannot establish code volume or time saved. The #6013 template example is shown separately and excluded from totals.
 
 ## Standalone HTML pages
 
@@ -147,7 +162,7 @@ git add public/data
 git rebase --continue
 ```
 
-The daily sync commits to `main` on its own, so this recurs whenever local work also regenerates the
+The sync bot commits to `main` on its own, so this recurs whenever local work also regenerates the
 data. `pnpm data:build` reuses the existing `.cache/deepseek-harness` checkout; `pnpm sync` is the
 slower form that also fetches upstream `master` first.
 
@@ -162,13 +177,9 @@ pnpm build
 
 ## Automated refresh
 
-[`sync-harness.yml`](.github/workflows/sync-harness.yml) runs daily at 03:17 UTC and can also be started
-manually. It:
+[`sync-harness.yml`](.github/workflows/sync-harness.yml) checks upstream `master` every 15 minutes, at minutes 07, 22, 37 and 52 UTC. A `repository_dispatch` event of type `dsh-updated` requests the same check. Both skip the upstream clone when the revision is unchanged. A manual run or a change to the workflow or Git scanner on `main` forces regeneration. Runs are serialised. Only changes under `public/data/` trigger dependency installation, tests, a production build and a bot commit to `main`.
 
-1. fetches `deepseek-ai/deepseek-harness@master`;
-2. regenerates and reconciles the data;
-3. runs tests and the production build;
-4. commits `public/data/` only when upstream content changed.
+The bot uses public Git history only. It publishes the PR number, title, date, commit SHA, identification method and links to evidence. It follows both parents of merges and attributes each commit to the first mainline change that introduced it. The report counts explicit fixes for review bot comments and named AI co-author credits separately, once per PR per category. See [the matching rules](lib/pr-signals.mjs). Neither count measures AI adoption. The public dataset contains no PR descriptions, user names from trailers or imported scores.
 
 On a fork, enable the scheduled workflow under GitHub Actions and allow it to write to the default
 branch if you want automatic refreshes. With Git deployments connected, Vercel rebuilds the site
