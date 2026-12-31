@@ -9,6 +9,7 @@ import { LanguageSwitcher, skillCopy, useLocale } from '@/lib/locale'
 import type { ExplorerCatalog, Language } from '@/lib/types'
 import type { Interval, NotePeriod } from '@/lib/note-activity'
 import { filterNotes } from '@/lib/note-filters'
+import { OrderContext, OrderPicker } from './timeline-order'
 import { MultiFilter } from './multi-filter'
 import { ChartIcon, NoteActivity } from './note-activity'
 import {
@@ -356,7 +357,7 @@ export function Explorer({ catalog, children }: ExplorerProps) {
       </header>
 
       <main>
-        {children}
+        <OrderContext.Provider value={{ newestFirst, setOrder }}>{children}</OrderContext.Provider>
         {activeTab !== 'prs' && <header className="shell site-hero">
           <div className="eyebrow">{copy.eyebrow}</div>
           <h1>DeepSeek Harness Atlas</h1>
@@ -423,10 +424,7 @@ export function Explorer({ catalog, children }: ExplorerProps) {
                 <input className="control search" type="search" value={noteSearch} onChange={event => { setNoteSearch(event.target.value); selectPeriod(null) }} placeholder={copy.noteSearch} aria-label={copy.noteSearchLabel} />
                 <MultiFilter kind="status" selected={statuses} onChange={next => { setStatuses(next); selectPeriod(null) }} />
                 <MultiFilter kind="lifecycle" selected={lifecycles} onChange={next => { setLifecycles(next); selectPeriod(null) }} />
-                <div className="segmented" role="group" aria-label={copy.order}>
-                  <button className={newestFirst ? '' : 'active'} type="button" aria-pressed={!newestFirst} onClick={() => setOrder(false)}>{copy.oldest}</button>
-                  <button className={newestFirst ? 'active' : ''} type="button" aria-pressed={newestFirst} onClick={() => setOrder(true)}>{copy.newest}</button>
-                </div>
+                <OrderPicker newestFirst={newestFirst} setOrder={setOrder} />
                 <span className="count">{visibleNotes.length} / {catalog.notes.length}</span>
                 <div className="segmented chart-toggle">
                   <button type="button" className={showChart ? 'active' : ''} aria-controls="note-activity-chart" aria-expanded={showChart} onClick={toggleChart}>

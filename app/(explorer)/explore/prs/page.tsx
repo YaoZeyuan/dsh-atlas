@@ -7,8 +7,8 @@ import { getCatalog } from '@/lib/catalog'
 import { isPublicSite } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Pull request history',
-  description: 'Browse the public DeepSeek Harness history by category, month, week or day.',
+  title: 'Pull requests and commits',
+  description: 'Compare mainline PR entries and individual commits in the public DeepSeek Harness history by category, month, week or day.',
   alternates: isPublicSite ? { canonical: '/explore/prs' } : undefined,
 }
 

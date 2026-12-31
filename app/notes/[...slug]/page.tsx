@@ -61,7 +61,7 @@ export default async function NotePage({ params }: NotePageProps) {
   const position = catalog.notes.findIndex(entry => entry.id === note.id)
   const previous = catalog.notes[position - 1]
   const next = catalog.notes[position + 1]
-  const related = catalog.notes.filter(entry => entry.category === note.category && entry.id !== note.id).slice(-6).reverse()
+  const related = catalog.notes.filter(entry => entry.category === note.category && entry.id !== note.id).slice(-6)
   const linkTo = (entry: NoteMetadata) => ({ href: noteHref(entry.id), title: entry.title })
   const renderBody = (language: 'en' | 'zh') => (
     <section key={language} className="document-body" lang={language === 'en' ? 'en' : 'zh-Hans'}>

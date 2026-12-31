@@ -9,7 +9,7 @@ on:
       - 'build.mjs'
       - 'lib/pr-history.mjs'
       - 'lib/pr-category.mjs'
-      - 'lib/pr-signals.mjs'
+      - 'lib/commit-history.mjs'
   workflow_dispatch:
   repository_dispatch:
     types: [dsh-updated]

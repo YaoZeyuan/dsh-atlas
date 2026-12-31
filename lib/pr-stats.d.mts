@@ -6,14 +6,16 @@ export type PrRecord = {
   date: string
   title: string
   category: 'feat' | 'fix' | 'refactor' | 'docs' | 'test' | 'other'
-  signals?: { review?: string, coauthor?: string }
   kind: 'merge' | 'suffix' | 'candidate'
+}
+
+export type ScoredRecord = PrRecord & {
   status: 'unavailable' | 'missing' | 'partial' | 'complete'
   scores: (number | null)[] | null
 }
 
-export function attachUsage(records: PrRecord[], bodies: Map<number, string | null>): PrRecord[]
-export function summarize(records: PrRecord[]): {
+export function attachUsage(records: PrRecord[], bodies: Map<number, string | null>): ScoredRecord[]
+export function summarize(records: ScoredRecord[]): {
   total: number
   unavailable: number
   available: number

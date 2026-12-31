@@ -31,8 +31,7 @@ test('keeps earlier PRs and groups by the Beijing day of each mainline commit', 
   assert.equal(result.records[0].date, '2026-10-20')
   assert.equal(result.records.at(-1).date, '2026-10-19')
   for (const row of result.records) {
-    assert.equal(row.status, 'unavailable')
-    assert.equal(row.scores, null)
+    assert.deepEqual(Object.keys(row).sort(), ['category', 'date', 'kind', 'number', 'sha', 'title'])
   }
 })
 
@@ -67,11 +66,12 @@ test('a shallow checkout cannot silently shorten the PR timeline', async t => {
   t.after(() => rm(dir, { recursive: true, force: true }))
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
   git('init', '-q')
-  for (const title of ['Direct commit', 'docs: entry (#1)']) {
+  for (const title of ['Direct commit', 'docs: entry (#1)', 'fix: second entry (#2)']) {
     git('-c', 'user.name=Atlas', '-c', 'user.email=atlas@example.org', 'commit', '-qm', title, '--allow-empty', '--no-gpg-sign')
   }
   const revision = git('rev-parse', 'HEAD')
   const full = await scanPullRequests(dir, revision)
+  assert.deepEqual(full.records.map(row => row.number), [1, 2])
   assert.equal(full.records[0].category, 'docs')
   assert.equal(full.skipped, 1)
   git('clone', '-q', '--no-local', '--depth=1', '.', 'shallow')

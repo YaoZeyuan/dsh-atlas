@@ -22,10 +22,17 @@
     },
     "pr": {
       "title": "PR activity",
-      "one": "PR",
-      "many": "PRs",
+      "one": "PR entry",
+      "many": "PR entries",
       "empty": "No matching PRs",
       "filter": "Filter PRs by date"
+    },
+    "commit": {
+      "title": "Commit activity",
+      "one": "commit",
+      "many": "commits",
+      "empty": "No matching commits",
+      "filter": "Filter commits by date"
     }
   },
   "explorer": {
@@ -215,7 +222,7 @@
   },
   "pr": {
     "title": "Pull requests",
-    "intro": "Browse changes to master by date and type. Each entry opens the corresponding commit on GitHub.",
+    "intro": "Each PR counts once by its mainline title prefix. Select Commit to see individual changes.",
     "search": "Title, PR # or SHA",
     "categoryFilter": "Filter by change type",
     "all": "All",
@@ -225,15 +232,9 @@
       "refactor": "Refactoring",
       "docs": "Docs",
       "test": "Tests",
-      "other": "Other"
+      "other": "Other",
+      "merge": "Merges"
     },
-    "evidence": "Filter by commit evidence",
-    "anyEvidence": "All records",
-    "review": "Bot review",
-    "coauthor": "AI co-author",
-    "order": "Order of records and chart",
-    "newest": "Newest first",
-    "oldest": "Oldest first",
     "hideChart": "Hide chart",
     "showChart": "Show chart",
     "clear": "Clear filters",
@@ -245,7 +246,18 @@
     "next": "Next",
     "page": "Page",
     "method": "About these records",
-    "definition": "We follow the first parent of each commit on master and count entries with a PR number in the title. Dates use UTC+8. An asterisk marks a tentative match. Unnumbered commits excluded",
-    "signals": "A bot review link points to a commit mentioning a response to automated feedback. A co-author link points to an explicit tool credit. Each signal counts once per record."
+    "definition": "We extract PR numbers from merge messages and numbered titles along the first-parent history of master. Dates use UTC+8. An asterisk marks a tentative match. A feat title counts as a feature and fix as a fix, even when the PR contains commits of different types. Unmatched mainline commits",
+    "prMode": "PR",
+    "commitMode": "Commit",
+    "commitTitle": "Commit history",
+    "commitIntro": "Each commit reachable from master counts once by its commit date. Commits with multiple parents are grouped as merges.",
+    "commitSearch": "Title, PR # or SHA",
+    "commitResults": "Commit index",
+    "commitDefinition": "Dates use UTC+8. We use each commit’s own title prefix and classify multi-parent commits as merges. The PR number identifies the first PR to bring the commit onto master. Squashes retain only the public history.",
+    "commitPagination": "Pages of commits",
+    "loading": "Loading commits…",
+    "loadError": "Could not load commits. Try again or refresh this page.",
+    "retry": "Retry",
+    "unlinked": "No linked PR"
   }
 }

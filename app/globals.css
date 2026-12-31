@@ -142,6 +142,7 @@ a.disclose:hover { color: var(--blue); }
 [data-category="docs"] { --class: #168599; }
 [data-category="test"] { --class: #558b2f; }
 [data-category="other"] { --class: #b96a22; }
+[data-category="merge"] { --class: #65768b; }
 .pin { background: var(--surface); border: 3px solid var(--status); border-radius: 50%; box-shadow: 0 0 0 4px var(--paper); grid-column: 2; grid-row: 1; height: 14px; justify-self: center; margin-top: 27px; width: 14px; z-index: 4; }
 .note-card { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--status); border-radius: 16px; box-shadow: var(--shadow); grid-row: 1; overflow: visible; position: relative; }
 .timeline-item.left .note-card { grid-column: 1; }

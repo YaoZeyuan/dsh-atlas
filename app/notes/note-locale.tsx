@@ -58,9 +58,9 @@ export function NotePages({ page, pages }: { page: number; pages: number }) {
   const { t: { archive } } = useLocale()
   return (
     <nav className="document-nav" aria-label={archive.notePages}>
-      {page > 1 && <Link className="document-nav-link" href={notePageHref(page - 1)}>← {archive.newer}</Link>}
+      {page > 1 && <Link className="document-nav-link" href={notePageHref(page - 1)}>← {archive.older}</Link>}
       <span>{archive.page.replace('{page}', String(page)).replace('{pages}', String(pages))}</span>
-      {page < pages && <Link className="document-nav-link next" href={notePageHref(page + 1)}>{archive.older} →</Link>}
+      {page < pages && <Link className="document-nav-link next" href={notePageHref(page + 1)}>{archive.newer} →</Link>}
     </nav>
   )
 }

@@ -5,7 +5,7 @@ import { groupActivityByCategory, type Interval, type NotePeriod } from '@/lib/n
 import styles from './note-activity.module.css'
 
 interface ActivityProps {
-  kind?: 'note' | 'pr'
+  kind?: 'note' | 'pr' | 'commit'
   notes: readonly { date: string; category: string }[]
   newestFirst: boolean
   firstDate: string

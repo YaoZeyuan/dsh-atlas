@@ -22,10 +22,17 @@
     },
     "pr": {
       "title": "PR 合入趋势",
-      "one": "条 PR",
-      "many": "条 PR",
+      "one": "条 PR 合入记录",
+      "many": "条 PR 合入记录",
       "empty": "没有符合条件的 PR",
       "filter": "按日期筛选 PR"
+    },
+    "commit": {
+      "title": "提交趋势",
+      "one": "次提交",
+      "many": "次提交",
+      "empty": "没有符合条件的提交",
+      "filter": "按日期筛选提交"
     }
   },
   "skillSummaries": {
@@ -183,8 +190,8 @@
     "reset": "重置",
     "separator": "、",
     "order": "时间线与图表排序",
-    "oldest": "最早优先",
-    "newest": "最新优先",
+    "oldest": "最早在前",
+    "newest": "最新在前",
     "hideChart": "收起图表",
     "showChart": "显示图表",
     "categoryLabel": "按笔记类型筛选",
@@ -309,7 +316,7 @@
   },
   "pr": {
     "title": "PR 合入记录",
-    "intro": "按时间和类型浏览 master 的变更。点击标题即可在 GitHub 查看对应的提交和代码差异。",
+    "intro": "每条主线合入只计一次，按合入标题前缀分类。切换到 Commit 可查看各次提交。",
     "search": "标题、PR 编号或 SHA",
     "categoryFilter": "按变更类型筛选",
     "all": "全部",
@@ -319,15 +326,9 @@
       "refactor": "重构",
       "docs": "文档",
       "test": "测试",
-      "other": "其他"
+      "other": "其他",
+      "merge": "合并"
     },
-    "evidence": "按提交线索筛选",
-    "anyEvidence": "全部记录",
-    "review": "机器人评审",
-    "coauthor": "AI 共同署名",
-    "order": "记录和图表的时间顺序",
-    "newest": "最新在前",
-    "oldest": "最早在前",
     "hideChart": "隐藏图表",
     "showChart": "显示图表",
     "clear": "清除筛选",
@@ -339,7 +340,18 @@
     "next": "下一页",
     "page": "页码",
     "method": "统计口径",
-    "definition": "沿 master 第一父链，从提交标题识别 PR 编号。日期按北京时间统计，星号标记待确认的编号。未识别出编号的提交数",
-    "signals": "“机器人评审”链接指向明确提到处理机器人反馈的提交，“AI 共同署名”链接指向明确列出工具为共同作者的提交。每类线索在一条记录中只计一次。"
+    "definition": "从 master 主线的合并消息或标题末尾提取 PR 编号，按北京时间统计。星号表示编号待确认。分类取自合入标题，例如 feat 归为新功能，fix 归为修复。一个 PR 内的多条提交可分属不同类型。未识别出 PR 编号的主线提交数",
+    "prMode": "PR",
+    "commitMode": "Commit",
+    "commitTitle": "提交记录",
+    "commitIntro": "按提交时间统计 master 可追溯的每个提交。每个 SHA 只计一次，多父提交单列为合并。",
+    "commitSearch": "标题、PR 编号或 SHA",
+    "commitResults": "提交索引",
+    "commitDefinition": "按北京时间统计。普通提交按自身标题前缀分类，多父提交统一归为合并。PR 编号指首次把这条提交带入主线的合入记录。压缩合入只保留公开历史里的提交。",
+    "commitPagination": "提交记录分页",
+    "loading": "正在载入提交记录…",
+    "loadError": "提交记录未能载入，请重试或刷新页面。",
+    "retry": "重试",
+    "unlinked": "未关联 PR"
   }
 }

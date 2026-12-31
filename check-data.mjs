@@ -44,6 +44,8 @@ async function main() {
     const catalog = await load('catalog.json')
     const pulls = await load('pull-requests.json')
     if (pulls.sourceRevision !== catalog.sourceRevision) issues.push('PR history and catalog revisions differ')
+    const commits = await load('commits.json')
+    if (commits.sourceRevision !== catalog.sourceRevision) issues.push('Commit history and catalog revisions differ')
   }
 
   console.log('DATA GUARD')

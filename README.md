@@ -12,7 +12,7 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 - An optional monthly, weekly, or daily chart with combined totals or side-by-side bars by category.
 - Implemented and archived decisions in green, rejected proposals in red, and active proposals in amber.
 - Multi-select filters for architecture, bug fixes, features, process, simplification, and testing.
-- **Oldest first** and **Newest first** sort the timeline and the chart together. The oldest period appears first by default.
+- **Oldest first** and **Newest first** apply to both the chart and list. Notes and PRs share the setting while navigating the explorer, starting with the oldest records.
 - A reading position kept in the browser, offered back on your next visit as a dismissible "Continue reading" bar.
 - A path through the Notes you opened, with back and forward controls that name the Note they return to.
 - English and Chinese across Notes, Skills and PRs, with individual Note overrides.
@@ -28,8 +28,8 @@ The Atlas follows upstream `master`, records the exact source commit behind ever
 | --- | --- |
 | `/`, `/explore/notes` | Interactive Notes timeline, filters, chart and focus mode |
 | `/explore/skills` | Search and filter Skills and expand workflows |
-| `/explore/prs` | Filter PRs by type, title, number, commit, month, week or day |
-| `/notes` | Every Agent Note, newest first, grouped by month |
+| `/explore/prs` | Compare PR entries and commits by type, title, number, SHA, month, week or day |
+| `/notes` | Every Agent Note, oldest first, grouped by month |
 | `/notes/<lifecycle>/<class>/<date>-<topic>` | One Note, both languages, with adjacent and related Notes |
 | `/skills` | All repository Skills |
 | `/skills/<name>` | One Skill: workflow steps and full instructions |
@@ -103,9 +103,11 @@ The top-right language switch applies across the site. An explicit `?lang=zh` or
 The committed snapshot is enough for development and production builds. To refresh it, run
 `pnpm sync`. This fetches the full public `master` commit history in `.cache/deepseek-harness`, regenerates `public/data/`, and checks the result against the fetched commit.
 
-## PR history
+## PR and commit history
 
 [`/explore/prs`](http://localhost:3000/explore/prs) scans the public first-parent history of `master` for merge messages and numbered subjects. It marks tentative matches with an asterisk and skips unrecognised subjects. Dates use the mainline commit time in UTC+8. The title prefix determines one category per entry (`feat`, `fix`, `refactor`, `docs`, `test` or `other`). Combined and grouped views share the Notes chart. Links open Git commits because the public mirror lacks the original PR descriptions.
+
+Switch to **Commit** to load `/data/commits.json` on demand. This view counts each reachable SHA once by its own commit time in UTC+8. Multi-parent commits form the merge category. All others use their individual subject prefix. A commit is associated with the first mainline change to introduce it. Direct pushes can have no matching PR, and squashed changes only retain commits visible in the public history. Search for an exact number such as `#10282` in either view to compare a single PR with its commits.
 
 The CLI optionally analyses a local JSON export you are authorised to read. Keep the file outside the site. Each entry needs `number`, `mergedAt`, `mergeCommit.oid` and `body`. Atlas matches merged PRs by number and full merge commit SHA.
 
@@ -178,7 +180,7 @@ pnpm build
 
 [`sync-harness.yml`](.github/workflows/sync-harness.yml) checks upstream `master` every 15 minutes, at minutes 07, 22, 37 and 52 UTC. A `repository_dispatch` event of type `dsh-updated` requests the same check. Both skip the upstream clone when the revision is unchanged. A manual run or a change to the workflow or Git scanner on `main` forces regeneration. Runs are serialised. Only changes under `public/data/` trigger dependency installation, tests, a production build and a bot commit to `main`.
 
-The bot uses public Git history only. It publishes the PR number, title, date, commit SHA, identification method and links to evidence. It follows both parents of merges and attributes each commit to the first mainline change that introduced it. The report counts explicit fixes for review bot comments and named AI co-author credits separately, once per PR per category. See [the matching rules](lib/pr-signals.mjs). Neither count measures AI adoption. The public dataset contains no PR descriptions, user names from trailers or imported scores.
+The bot builds both indexes from the same public revision as the Notes and Skills catalog. A PR entry includes the number, title, date, mainline SHA, category and identification method. One PR may cover several kinds of work. The separate commit index includes dates, titles, SHAs, categories and any associated PR numbers.
 
 On a fork, enable the scheduled workflow under GitHub Actions and allow it to write to the default
 branch if you want automatic refreshes. With Git deployments connected, Vercel rebuilds the site
