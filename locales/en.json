@@ -233,7 +233,7 @@
       "docs": "Docs",
       "test": "Tests",
       "other": "Other",
-      "merge": "Merge commits"
+      "merge": "Branch syncs"
     },
     "hideChart": "Hide chart",
     "showChart": "Show chart",
@@ -250,10 +250,10 @@
     "prMode": "PR",
     "commitMode": "Commit",
     "commitTitle": "Commit history",
-    "commitIntro": "Each commit reachable from master counts once by its commit date. Merge commits include branch syncs.",
+    "commitIntro": "Each commit reachable from master counts once by its commit date.",
     "commitSearch": "Title, PR # or SHA",
     "commitResults": "Commit index",
-    "commitDefinition": "Dates use UTC+8. We use each commit’s own title prefix and classify multi-parent commits as merges. The PR number identifies the first PR to bring the commit onto master. Squashes retain only the public history.",
+    "commitDefinition": "Dates use UTC+8. Branch syncs count commits with two or more parents, including merges into master and updates from master into development branches. Other commits use their own title prefix. The PR number identifies the first PR to bring the commit onto master. Squashes retain only the public history.",
     "commitPagination": "Pages of commits",
     "loading": "Loading commits…",
     "loadError": "Could not load commits. Try again or refresh this page.",

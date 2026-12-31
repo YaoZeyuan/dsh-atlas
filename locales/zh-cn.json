@@ -327,7 +327,7 @@
       "docs": "文档",
       "test": "测试",
       "other": "其他",
-      "merge": "合并提交"
+      "merge": "同步分支"
     },
     "hideChart": "隐藏图表",
     "showChart": "显示图表",
@@ -344,10 +344,10 @@
     "prMode": "PR",
     "commitMode": "Commit",
     "commitTitle": "提交记录",
-    "commitIntro": "按提交时间统计 master 可追溯的所有提交。每个 SHA 只计一次，合并提交包括分支之间的同步。",
+    "commitIntro": "按提交时间统计 master 可追溯的所有提交，每个 SHA 只计一次。",
     "commitSearch": "标题、PR 编号或 SHA",
     "commitResults": "提交索引",
-    "commitDefinition": "按北京时间统计。有两个或更多父提交的记录归为合并提交，包含主线合入和分支同步。其余提交按自身标题前缀分类。PR 编号指首次把这条提交带入主线的合入记录。压缩合入只保留公开历史里的提交。",
+    "commitDefinition": "按北京时间统计。「同步分支」统计有两个或更多父提交的 Git 记录，包括把功能分支合入主线、把主线更新同步到开发分支等。其余提交按自身标题前缀分类。PR 编号指首次把这条提交带入主线的合入记录。压缩合入只保留公开历史里的提交。",
     "commitPagination": "提交记录分页",
     "loading": "正在载入提交记录…",
     "loadError": "提交记录未能载入，请重试或刷新页面。",
